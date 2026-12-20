@@ -9,3 +9,17 @@ Thumbs.db
 
 # Claude Code 本地配置与权限白名单（会话副产物，不纳入仓库）
 .claude/
+
+# Local roadmap debugging artifacts
+/scripts/_roadmap_edit_stage/
+/scripts/__pycache__/
+/scripts/build_roadmap.py
+/scripts/migrate_routes_to_tree.py
+/scripts/sync_roadmap.py
+/task_plan.md
+/progress.md
+/findings.md
+
+# Generated roadmap data and tutorial pages
+/roadmap/data.js
+/roadmap/content/

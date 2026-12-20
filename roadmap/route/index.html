@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>岗位学习路线图 · 嵌入式学习地图</title>
+  <meta name="description" content="面向嵌入式学习者的岗位学习路线图：用树形分支结构安排技术点，同一父节点下可并行学习，多分支可汇合；可按岗位查看权重，并可自定义树形路线。">
+  <script>
+    try {
+      var saved = localStorage.getItem('roadmap-theme');
+      if (saved === 'dark' || saved === 'light') {
+        document.documentElement.dataset.theme = saved;
+      } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.documentElement.dataset.theme = 'dark';
+      }
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="../roadmap.css?v=20261220-1">
+  <link rel="stylesheet" href="route.css?v=20261220-1">
+</head>
+<body class="route-page">
+  <div class="app route-app">
+    <header class="topbar">
+      <a class="brand" href="/" title="返回博客首页">
+        <span class="brand-mark" aria-hidden="true">
+          <span>ELG</span>
+        </span>
+        <span class="brand-copy">
+          <span class="eyebrow">Embedded Learning Guide · Career Routes</span>
+          <span class="brand-title">岗位学习路线图</span>
+        </span>
+      </a>
+
+      <nav class="top-actions" aria-label="站点链接">
+        <a class="top-link" href="../" title="返回嵌入式技术关系图">← 技术关系图</a>
+        <a class="top-link" href="https://github.com/vow0328/embedded-learning-guide" target="_blank" rel="noopener">GitHub</a>
+        <a class="top-link" href="/">博客</a>
+        <button id="themeToggle" class="icon-btn" type="button" aria-label="切换深浅色主题" title="切换深浅色主题"></button>
+      </nav>
+    </header>
+
+    <main class="route-main">
+      <section id="routeView" class="route-view" aria-label="岗位学习路线">
+        <div class="route-canvas" id="canvas">
+          <div id="viewport" class="route-viewport" tabindex="-1" aria-label="学习路线树形图画布">
+            <div id="world" class="route-world">
+              <svg id="edges" class="route-edges" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <defs>
+                  <marker id="routeArrow" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                    <path class="route-edge-arrow" d="M 0.5 1.2 L 9 5 L 0.5 8.8 z"></path>
+                  </marker>
+                  <marker id="routeArrowActive" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                    <path class="route-edge-arrow route-edge-arrow--active" d="M 0.5 1.2 L 9 5 L 0.5 8.8 z"></path>
+                  </marker>
+                </defs>
+                <g id="edgeGroup"></g>
+              </svg>
+              <div id="nodes" class="route-node-layer"></div>
+            </div>
+          </div>
+          <div class="route-mobile-hint" aria-hidden="true">拖拽平移 · 双指缩放</div>
+        </div>
+
+        <div id="timeline" class="route-timeline" aria-label="路线分支导览" hidden></div>
+
+        <div class="route-hud route-hud--tl">
+          <div class="route-panel route-panel--role">
+            <button id="roleBtn" class="route-rolebtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="roleMenu">
+              <span class="route-kicker" id="roleKicker">当前路线</span>
+              <span class="route-roleline">
+                <strong id="roleName">…</strong>
+                <span id="draftBadge" class="route-draft-badge" hidden>草稿预览</span>
+              </span>
+              <span class="route-rolesub" id="roleMeta"></span>
+              <svg class="route-rolebtn-chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="M 2 4 L 6 8 L 10 4"></path></svg>
+            </button>
+            <div id="roleMenu" class="route-menu" role="menu" aria-label="选择学习路线" hidden></div>
+          </div>
+
+          <div class="route-panel route-panel--search">
+            <div class="route-searchbox">
+              <svg class="route-search-icon" viewBox="0 0 20 20" aria-hidden="true">
+                <circle cx="8.5" cy="8.5" r="5.5"></circle>
+                <path d="M12.6 12.6 17 17"></path>
+              </svg>
+              <input id="searchInput" type="search" placeholder="搜索技术点或教程" autocomplete="off" aria-label="搜索路线技术点与教程" title="按 / 聚焦搜索">
+              <button id="searchClear" class="route-search-clear" type="button" aria-label="清空搜索" hidden>×</button>
+            </div>
+            <div id="weightFilters" class="route-filters" role="group" aria-label="按岗位权重筛选"></div>
+            <p id="filterHint" class="route-filter-hint" aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="route-hud route-hud--tr">
+          <button id="draftToggle" class="route-action-btn" type="button" hidden>查看本机草稿</button>
+          <button id="overviewBtn" class="route-action-btn" type="button">路线总览</button>
+          <button id="editBtn" class="route-action-btn route-action-btn--accent" type="button">编辑路线</button>
+        </div>
+
+        <div class="route-hud route-hud--bl">
+          <div class="route-legend" aria-label="图例">
+            <div class="route-legend-row">
+              <span class="route-meter" aria-hidden="true"><i class="is-on"></i><i class="is-on"></i><i class="is-on"></i></span>
+              <span>核心</span>
+              <span class="route-meter" aria-hidden="true"><i class="is-on"></i><i class="is-on"></i><i></i></span>
+              <span>常用</span>
+              <span class="route-meter" aria-hidden="true"><i class="is-on"></i><i></i><i></i></span>
+              <span>了解</span>
+            </div>
+            <div class="route-legend-row route-legend-note">
+              <span class="route-legend-arrow" aria-hidden="true"></span>
+              <span>箭头表示建议学习顺序</span>
+              <span class="route-legend-sep">·</span>
+              <span>并非硬性门槛；不同分支可并行</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="route-hud route-hud--bc route-hints" aria-hidden="true">
+          <span><kbd>拖拽</kbd> 平移</span>
+          <span><kbd>滚轮</kbd> 缩放</span>
+          <span><kbd>点击</kbd> 查看技术点</span>
+        </div>
+
+        <div class="route-hud route-hud--br route-zoom" aria-label="路线缩放">
+          <button id="zoomOutBtn" class="route-zoom-btn" type="button" aria-label="缩小" title="缩小">−</button>
+          <span id="zoomVal" class="route-zoom-val">100%</span>
+          <button id="zoomInBtn" class="route-zoom-btn" type="button" aria-label="放大" title="放大">+</button>
+          <button id="zoomFitBtn" class="route-zoom-btn route-zoom-btn--wide" type="button" aria-label="适应窗口" title="适应窗口（F）">适应</button>
+        </div>
+
+        <div id="drawerBackdrop" class="route-drawer-backdrop" hidden></div>
+        <aside id="drawer" class="route-drawer" aria-label="路线详情" aria-hidden="true">
+          <div class="route-drawer-handle" aria-hidden="true"></div>
+          <div id="drawerContent" class="route-drawer-content"></div>
+        </aside>
+      </section>
+
+      <section id="editorView" class="route-editor" aria-label="自定义树形学习路线" hidden></section>
+    </main>
+  </div>
+
+  <noscript>
+    <div class="route-noscript">这个页面需要启用 JavaScript 才能查看岗位学习路线。</div>
+  </noscript>
+
+  <script src="../data.js?v=20261220-1"></script>
+  <script src="route.js?v=20261220-1"></script>
+  <script src="editor.js?v=20261220-1"></script>
+</body>
+</html>

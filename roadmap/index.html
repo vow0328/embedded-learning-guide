@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>嵌入式技术关系图 · 学习地图</title>
+  <meta name="description" content="嵌入式学习指南的交互式技术关系地图：查看技术点之间的前置依赖与关联，并跳转到对应教程；按岗位整理的学习路线见独立的岗位路线图。">
+  <script>
+    try {
+      var saved = localStorage.getItem('roadmap-theme');
+      if (saved === 'dark' || saved === 'light') {
+        document.documentElement.dataset.theme = saved;
+      } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.documentElement.dataset.theme = 'dark';
+      }
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="roadmap.css?v=20261220-1">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <a class="brand" href="/" title="返回博客首页">
+        <span class="brand-mark" aria-hidden="true">
+          <span>ELG</span>
+        </span>
+        <span class="brand-copy">
+          <span class="eyebrow">Embedded Learning Guide · Atlas</span>
+          <span class="brand-title">嵌入式技术关系图</span>
+        </span>
+      </a>
+
+      <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 20 20" aria-hidden="true">
+          <circle cx="8.5" cy="8.5" r="5.5"></circle>
+          <path d="M12.6 12.6 17 17"></path>
+        </svg>
+        <input id="searchInput" type="search" placeholder="搜索技术点、教程或关键词" autocomplete="off" aria-label="搜索技术点" title="按 / 聚焦搜索">
+        <button id="searchClear" class="search-clear" type="button" aria-label="清空搜索" hidden>×</button>
+      </div>
+
+      <nav class="top-actions" aria-label="站点链接">
+        <a class="top-link" href="route/" title="按目标岗位查看学习路线">岗位学习路线</a>
+        <a class="top-link" href="https://github.com/vow0328/embedded-learning-guide" target="_blank" rel="noopener">GitHub</a>
+        <a class="top-link" href="/">博客</a>
+        <button id="themeToggle" class="icon-btn" type="button" aria-label="切换深浅色主题" title="切换深浅色主题"></button>
+      </nav>
+    </header>
+
+    <div class="toolbar" role="region" aria-label="地图筛选">
+      <div class="toolbar-group">
+        <span class="toolbar-label">路线</span>
+        <div id="routeTabs" class="segmented" role="tablist" aria-label="学习路线"></div>
+      </div>
+
+      <div class="toolbar-group">
+        <label class="toolbar-label" for="prioritySelect">优先级</label>
+        <select id="prioritySelect" class="select">
+          <option value="all">全部</option>
+          <option value="required">必学</option>
+          <option value="recommended">推荐</option>
+          <option value="optional">选学</option>
+        </select>
+      </div>
+
+      <label class="switch" title="打开后显示所有前置与关联连线">
+        <input id="showAllEdges" type="checkbox">
+        <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+        <span class="switch-text">显示全部连线</span>
+      </label>
+
+      <div class="toolbar-spacer"></div>
+
+      <span id="resultCount" class="result-count" aria-live="polite"></span>
+
+      <div class="view-toggle" role="group" aria-label="视图切换">
+        <button id="viewMapBtn" class="view-btn is-active" type="button" aria-pressed="true">地图</button>
+        <button id="viewListBtn" class="view-btn" type="button" aria-pressed="false">列表</button>
+      </div>
+    </div>
+
+    <main class="workspace">
+      <section id="mapView" class="map-view" aria-label="技术关系地图">
+        <div id="viewport" class="viewport" tabindex="-1">
+          <div id="world" class="world">
+            <div id="bands" class="layer bands-layer"></div>
+            <div id="clusters" class="layer clusters-layer"></div>
+            <svg id="edges" class="edges" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <g id="edgeGroup"></g>
+            </svg>
+            <div id="topics" class="layer topics-layer"></div>
+          </div>
+        </div>
+
+        <div class="map-hint" aria-hidden="true">
+          <span><kbd>拖拽</kbd> 平移</span>
+          <span><kbd>滚轮</kbd> 缩放</span>
+          <span><kbd>点击</kbd> 查看技术点</span>
+        </div>
+
+        <div class="mobile-map-hint" aria-hidden="true">拖拽平移 · 双指缩放</div>
+
+        <div class="zoom-controls" aria-label="地图缩放">
+          <button id="zoomInBtn" class="zoom-btn" type="button" aria-label="放大" title="放大">+</button>
+          <button id="zoomOutBtn" class="zoom-btn" type="button" aria-label="缩小" title="缩小">−</button>
+          <button id="zoomFitBtn" class="zoom-btn zoom-fit" type="button" aria-label="适应窗口" title="适应窗口">⤢</button>
+        </div>
+
+        <div class="legend" aria-label="图例">
+          <div class="legend-row">
+            <span class="legend-line"></span>
+            <span>技术关联</span>
+          </div>
+          <div class="legend-row legend-prio">
+            <span class="prio-dot prio-dot--required"></span>
+            <span>必学</span>
+            <span class="prio-dot prio-dot--recommended"></span>
+            <span>推荐</span>
+            <span class="prio-dot prio-dot--optional"></span>
+            <span>选学</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="listView" class="list-view" aria-label="技术点列表" hidden></section>
+
+      <div id="panelBackdrop" class="panel-backdrop"></div>
+
+      <aside id="panel" class="panel" aria-label="技术点详情" aria-hidden="true">
+        <div class="panel-handle" aria-hidden="true"></div>
+        <div id="panelContent" class="panel-content"></div>
+      </aside>
+    </main>
+  </div>
+
+  <noscript>
+    <div class="noscript">这个页面需要启用 JavaScript 才能显示交互式技术关系图。</div>
+  </noscript>
+
+  <script src="data.js?v=20261220-1"></script>
+  <script src="roadmap.js?v=20261220-1"></script>
+</body>
+</html>
