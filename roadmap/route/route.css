@@ -203,8 +203,8 @@
 
 .route-edge.is-active {
   stroke: var(--accent);
-  stroke-width: 2;
-  opacity: 0.95;
+  stroke-width: 2.3;
+  opacity: 1;
 }
 
 .route-edge-arrow {
@@ -270,6 +270,17 @@
 .route-node.is-active {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--accent-soft), 0 6px 16px -12px var(--shadow);
+}
+
+.route-node.is-hover {
+  border-color: var(--accent);
+  background: var(--topic-hover);
+  box-shadow: 0 0 0 2px var(--accent-soft), 0 6px 16px -12px var(--shadow);
+}
+
+.route-node.is-near {
+  border-color: var(--node-accent);
+  background: var(--topic-hover);
 }
 
 .route-node.is-dim {
@@ -1528,6 +1539,11 @@
   color: var(--accent);
 }
 
+.tl-ref.is-near {
+  border-color: var(--node-accent);
+  color: var(--ink);
+}
+
 .tl-ref.is-dim {
   opacity: 0.24;
 }
@@ -1557,6 +1573,11 @@
 .tl-card.is-active {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.tl-card.is-near {
+  border-color: var(--node-accent);
+  background: var(--topic-hover);
 }
 
 .tl-card.is-dim {

@@ -460,17 +460,74 @@
     return out;
   }
 
-  /* ---------- 路线布局（从左到右分支 + 多父汇合） ---------- */
+  /* ---------- 路线布局（从左到右分层 DAG + 正交走线） ---------- */
 
   const LAYOUT = {
-    padX: 36,
-    padTop: 40,
-    padBottom: 40,
+    padX: 40,
+    padTop: 36,
+    padBottom: 36,
     nodeW: 210,
     nodeH: 86,
-    gapX: 104,
+    gapX: 72,
     gapY: 28,
+    dummyHalf: 3,
+    dummyGap: 10,
+    dummyDummyGap: 5,
+    laneSpacing: 9,
+    lanePad: 26,
+    corner: 8,
   };
+
+  function polylineFromPoints(points, radius) {
+    const clean = [];
+    points.forEach(function (point) {
+      if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return;
+      const last = clean[clean.length - 1];
+      if (last && Math.abs(last.x - point.x) < 0.01 && Math.abs(last.y - point.y) < 0.01) return;
+      clean.push({ x: point.x, y: point.y });
+    });
+    if (clean.length < 2) return '';
+    const simplified = [clean[0]];
+    for (let i = 1; i < clean.length - 1; i += 1) {
+      const before = simplified[simplified.length - 1];
+      const point = clean[i];
+      const after = clean[i + 1];
+      const sameX = Math.abs(before.x - point.x) < 0.01 && Math.abs(point.x - after.x) < 0.01;
+      const sameY = Math.abs(before.y - point.y) < 0.01 && Math.abs(point.y - after.y) < 0.01;
+      if ((sameX || sameY) &&
+          (point.x - before.x) * (after.x - point.x) +
+          (point.y - before.y) * (after.y - point.y) >= 0) continue;
+      simplified.push(point);
+    }
+    simplified.push(clean[clean.length - 1]);
+    function coord(point) {
+      return round1(point.x) + ' ' + round1(point.y);
+    }
+    let d = 'M ' + coord(simplified[0]);
+    for (let i = 1; i < simplified.length - 1; i += 1) {
+      const prev = simplified[i - 1];
+      const corner = simplified[i];
+      const next = simplified[i + 1];
+      const inLen = Math.hypot(corner.x - prev.x, corner.y - prev.y);
+      const outLen = Math.hypot(next.x - corner.x, next.y - corner.y);
+      const r = Math.min(radius, inLen / 2, outLen / 2);
+      if (r < 1) {
+        d += ' L ' + coord(corner);
+        continue;
+      }
+      const enter = {
+        x: corner.x + (prev.x - corner.x) * (r / inLen),
+        y: corner.y + (prev.y - corner.y) * (r / inLen),
+      };
+      const leave = {
+        x: corner.x + (next.x - corner.x) * (r / outLen),
+        y: corner.y + (next.y - corner.y) * (r / outLen),
+      };
+      d += ' L ' + coord(enter) + ' Q ' + coord(corner) + ' ' + coord(leave);
+    }
+    d += ' L ' + coord(simplified[simplified.length - 1]);
+    return d;
+  }
 
   function buildLayout(track) {
     const nodeIds = [];
@@ -484,6 +541,7 @@
     if (!nodeIds.length) {
       return { nodes: [], edges: [], worldW: 640, worldH: 420 };
     }
+
     const links = [];
     const linkSeen = new Set();
     (track.links || []).forEach(function (link) {
@@ -500,20 +558,21 @@
       order.set(id, idx);
     });
 
-    // 最长路径 rank（Kahn 拓扑；数据已校验无环，这里仍兜底剩环）
-    const indeg = {};
     const out = {};
     const parents = {};
+    const indeg = {};
     nodeIds.forEach(function (id) {
-      indeg[id] = 0;
       out[id] = [];
       parents[id] = [];
+      indeg[id] = 0;
     });
     links.forEach(function (link) {
       out[link.from].push(link.to);
       parents[link.to].push(link.from);
       indeg[link.to] += 1;
     });
+
+    // 最长路径分层（Kahn 拓扑；无环数据保证每个节点的前置都在左侧列）
     const rank = {};
     nodeIds.forEach(function (id) {
       rank[id] = 0;
@@ -521,189 +580,478 @@
     const queue = nodeIds.filter(function (id) {
       return indeg[id] === 0;
     });
-    const topo = [];
+    const topoSeen = new Set();
     while (queue.length) {
       const cur = queue.shift();
-      topo.push(cur);
-      out[cur].forEach(function (nxt) {
-        rank[nxt] = Math.max(rank[nxt], rank[cur] + 1);
-        indeg[nxt] -= 1;
-        if (indeg[nxt] === 0) queue.push(nxt);
+      topoSeen.add(cur);
+      out[cur].forEach(function (next) {
+        rank[next] = Math.max(rank[next], rank[cur] + 1);
+        indeg[next] -= 1;
+        if (indeg[next] === 0) queue.push(next);
       });
     }
     nodeIds.forEach(function (id) {
-      if (topo.indexOf(id) === -1) {
-        rank[id] = Math.max(rank[id], 0);
-        topo.push(id);
+      if (!topoSeen.has(id)) rank[id] = Math.max(rank[id], 0);
+    });
+
+    // 连通分量：不同分量的节点保持成组，避免互相穿插
+    const compOf = {};
+    const visited = new Set();
+    let compIndex = 0;
+    nodeIds.forEach(function (id) {
+      if (visited.has(id)) return;
+      const stack = [id];
+      visited.add(id);
+      while (stack.length) {
+        const cur = stack.pop();
+        compOf[cur] = compIndex;
+        parents[cur].concat(out[cur]).forEach(function (next) {
+          if (!visited.has(next)) {
+            visited.add(next);
+            stack.push(next);
+          }
+        });
+      }
+      compIndex += 1;
+    });
+
+    // 节点与虚拟通道点（跨列长边在中间列占一个通道位置，避免压过节点）
+    const items = [];
+    const realByNode = new Map();
+    nodeIds.forEach(function (id) {
+      const item = {
+        key: 'n:' + id,
+        nodeId: id,
+        dummy: false,
+        layer: rank[id],
+        comp: compOf[id],
+        seed: order.get(id),
+        width: LAYOUT.nodeW,
+        up: [],
+        down: [],
+        outSegs: [],
+        inSegs: [],
+      };
+      items.push(item);
+      realByNode.set(id, item);
+    });
+
+    const chains = links.map(function (link, edgeIndex) {
+      const fromItem = realByNode.get(link.from);
+      const toItem = realByNode.get(link.to);
+      const mids = [];
+      const cyclic = toItem.layer <= fromItem.layer;
+      if (!cyclic) {
+        for (let l = fromItem.layer + 1; l < toItem.layer; l += 1) {
+          const dummy = {
+            key: 'd:' + edgeIndex + ':' + l,
+            nodeId: null,
+            dummy: true,
+            layer: l,
+            comp: fromItem.comp,
+            seed: order.get(link.from) + 0.5,
+            width: 0,
+            edgeIndex: edgeIndex,
+            up: [],
+            down: [],
+          };
+          items.push(dummy);
+          mids.push(dummy);
+        }
+      }
+      return {
+        edgeIndex: edgeIndex,
+        link: link,
+        fromItem: fromItem,
+        toItem: toItem,
+        mids: mids,
+        cyclic: cyclic,
+        seq: [fromItem].concat(mids, [toItem]),
+        segs: [],
+      };
+    });
+
+    let layerCount = 0;
+    items.forEach(function (item) {
+      layerCount = Math.max(layerCount, item.layer + 1);
+    });
+    const layers = [];
+    for (let l = 0; l < layerCount; l += 1) layers.push([]);
+    items.forEach(function (item) {
+      layers[item.layer].push(item);
+    });
+
+    const segments = [];
+    chains.forEach(function (chain) {
+      if (chain.cyclic) return;
+      for (let i = 0; i < chain.seq.length - 1; i += 1) {
+        const seg = {
+          chain: chain,
+          edgeIndex: chain.edgeIndex,
+          upper: chain.seq[i],
+          lower: chain.seq[i + 1],
+          tailY: 0,
+          headY: 0,
+          laneX: null,
+          laneOrder: 0,
+          laneCount: 0,
+        };
+        chain.segs.push(seg);
+        segments.push(seg);
+        seg.upper.down.push(seg);
+        seg.lower.up.push(seg);
+        if (!seg.upper.dummy) seg.upper.outSegs.push(seg);
+        if (!seg.lower.dummy) seg.lower.inSegs.push(seg);
       }
     });
 
-    const rankCount = Math.max.apply(
-      null,
-      nodeIds.map(function (id) {
-        return rank[id];
-      })
-    ) + 1;
-    const layers = [];
-    for (let i = 0; i < rankCount; i += 1) layers.push([]);
-    nodeIds.forEach(function (id) {
-      layers[rank[id]].push(id);
-    });
-
-    const spacing = LAYOUT.nodeH + LAYOUT.gapY;
-    const centerX = {};
+    /* ---- 列内上下排序：重心法 + 相邻交换，减少交叉 ---- */
     layers.forEach(function (layer) {
-      layer.forEach(function (id, idx) {
-        centerX[id] = (idx - (layer.length - 1) / 2) * spacing;
+      layer.sort(function (a, b) {
+        return a.comp - b.comp || a.seed - b.seed || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
       });
     });
 
-    // 保序最小间距投影：前向与后向约束都满足间距，取平均让同级节点围绕理想中点对称展开
-    function relaxLayer(layer, desired) {
+    function boundaryCross(layerIdx) {
+      if (layerIdx < 0 || layerIdx >= layers.length - 1) return 0;
+      const upper = layers[layerIdx];
+      const lower = layers[layerIdx + 1];
+      const posU = new Map();
+      const posL = new Map();
+      upper.forEach(function (item, idx) { posU.set(item.key, idx); });
+      lower.forEach(function (item, idx) { posL.set(item.key, idx); });
+      const pairs = [];
+      segments.forEach(function (seg) {
+        if (seg.upper.layer === layerIdx) {
+          pairs.push([posU.get(seg.upper.key), posL.get(seg.lower.key)]);
+        }
+      });
+      let crossings = 0;
+      for (let i = 0; i < pairs.length; i += 1) {
+        for (let j = i + 1; j < pairs.length; j += 1) {
+          if ((pairs[i][0] - pairs[j][0]) * (pairs[i][1] - pairs[j][1]) < 0) crossings += 1;
+        }
+      }
+      return crossings;
+    }
+
+    function totalCross() {
+      let sum = 0;
+      for (let l = 0; l < layers.length - 1; l += 1) sum += boundaryCross(l);
+      return sum;
+    }
+
+    function barySweep(l, useUp) {
+      const layer = layers[l];
+      if (!layer || !layer.length) return;
+      const neighbor = layers[useUp ? l - 1 : l + 1];
+      const neighborPos = new Map();
+      if (neighbor) neighbor.forEach(function (item, idx) { neighborPos.set(item.key, idx); });
+      const entries = layer.map(function (item, idx) {
+        const conns = useUp ? item.up : item.down;
+        let sum = 0;
+        let count = 0;
+        conns.forEach(function (seg) {
+          const target = useUp ? seg.upper : seg.lower;
+          if (neighborPos.has(target.key)) {
+            sum += neighborPos.get(target.key);
+            count += 1;
+          }
+        });
+        return { item: item, idx: idx, comp: item.comp, bary: count ? sum / count : idx };
+      });
+      entries.sort(function (a, b) {
+        return a.comp - b.comp || a.bary - b.bary || a.idx - b.idx;
+      });
+      layers[l] = entries.map(function (entry) { return entry.item; });
+    }
+
+    let bestTotal = totalCross();
+    let bestOrders = layers.map(function (layer) { return layer.slice(); });
+    for (let iter = 0; iter < 8; iter += 1) {
+      for (let l = 1; l < layers.length; l += 1) barySweep(l, true);
+      for (let l = layers.length - 2; l >= 0; l -= 1) barySweep(l, false);
+      let improved = true;
+      let guard = 0;
+      while (improved && guard < 30) {
+        improved = false;
+        guard += 1;
+        for (let l = 0; l < layers.length; l += 1) {
+          const layer = layers[l];
+          for (let i = 0; i + 1 < layer.length; i += 1) {
+            if (layer[i].comp !== layer[i + 1].comp) continue;
+            const before = boundaryCross(l - 1) + boundaryCross(l);
+            const temp = layer[i];
+            layer[i] = layer[i + 1];
+            layer[i + 1] = temp;
+            const after = boundaryCross(l - 1) + boundaryCross(l);
+            if (after < before) {
+              improved = true;
+            } else {
+              layer[i + 1] = layer[i];
+              layer[i] = temp;
+            }
+          }
+        }
+      }
+      const total = totalCross();
+      if (total < bestTotal) {
+        bestTotal = total;
+        bestOrders = layers.map(function (layer) { return layer.slice(); });
+      }
+    }
+    for (let l = 0; l < layers.length; l += 1) layers[l] = bestOrders[l];
+
+    /* ---- 纵向坐标：保序最小间距松弛 ---- */
+    function minDistance(a, b) {
+      const halfA = a.dummy ? LAYOUT.dummyHalf : LAYOUT.nodeH / 2;
+      const halfB = b.dummy ? LAYOUT.dummyHalf : LAYOUT.nodeH / 2;
+      let gap;
+      if (!a.dummy && !b.dummy) gap = LAYOUT.gapY;
+      else if (a.dummy && b.dummy) gap = LAYOUT.dummyDummyGap;
+      else gap = LAYOUT.dummyGap;
+      if (a.comp !== b.comp) gap += 14;
+      return halfA + halfB + gap;
+    }
+
+    const centerY = new Map();
+    layers.forEach(function (layer) {
       if (!layer.length) return;
+      const pack = [];
+      let y = 0;
+      layer.forEach(function (item, idx) {
+        if (idx > 0) y += minDistance(layer[idx - 1], item);
+        pack.push(y);
+      });
+      const mid = (pack[0] + pack[pack.length - 1]) / 2;
+      layer.forEach(function (item, idx) { centerY.set(item.key, pack[idx] - mid); });
+    });
+
+    function projectLayer(layer, desired) {
       const n = layer.length;
+      if (!n) return;
       const forward = new Array(n);
       const backward = new Array(n);
       for (let i = 0; i < n; i += 1) {
         const want = desired[i];
-        forward[i] = i === 0 ? want : Math.max(want, forward[i - 1] + spacing);
+        forward[i] = i === 0 ? want : Math.max(want, forward[i - 1] + minDistance(layer[i - 1], layer[i]));
       }
       for (let i = n - 1; i >= 0; i -= 1) {
         const want = desired[i];
-        backward[i] = i === n - 1 ? want : Math.min(want, backward[i + 1] - spacing);
+        backward[i] = i === n - 1 ? want : Math.min(want, backward[i + 1] - minDistance(layer[i], layer[i + 1]));
       }
       for (let i = 0; i < n; i += 1) {
-        centerX[layer[i]] = (forward[i] + backward[i]) / 2;
+        centerY.set(layer[i].key, (forward[i] + backward[i]) / 2);
       }
     }
 
-    function relaxDown() {
-      for (let li = 1; li < layers.length; li += 1) {
-        const layer = layers[li];
-        const desired = layer.map(function (id) {
-          const ps = parents[id];
-          if (!ps.length) return centerX[id];
-          let sum = 0;
-          ps.forEach(function (p) {
-            sum += centerX[p];
-          });
-          return sum / ps.length;
+    function relaxY(layerIdx, useUp) {
+      const layer = layers[layerIdx];
+      if (!layer || !layer.length) return;
+      const desired = layer.map(function (item, idx) {
+        const conns = useUp ? item.up : item.down;
+        if (!conns.length) return centerY.get(item.key);
+        let sum = 0;
+        let count = 0;
+        conns.forEach(function (seg) {
+          const target = useUp ? seg.upper : seg.lower;
+          const value = centerY.get(target.key);
+          if (Number.isFinite(value)) {
+            sum += value;
+            count += 1;
+          }
         });
-        relaxLayer(layer, desired);
-      }
-    }
-
-    function relaxUp() {
-      for (let li = layers.length - 2; li >= 0; li -= 1) {
-        const layer = layers[li];
-        const desired = layer.map(function (id) {
-          const cs = out[id];
-          if (!cs.length) return centerX[id];
-          let sum = 0;
-          cs.forEach(function (c) {
-            sum += centerX[c];
-          });
-          return sum / cs.length;
-        });
-        relaxLayer(layer, desired);
-      }
-    }
-
-    for (let pass = 0; pass < 3; pass += 1) {
-      relaxDown();
-      relaxUp();
-    }
-    relaxDown();
-
-    const components = [];
-    const isolated = [];
-    const visited = new Set();
-    nodeIds.forEach(function (id) {
-      if (visited.has(id)) return;
-      const pending = [id];
-      const component = [];
-      visited.add(id);
-      while (pending.length) {
-        const current = pending.pop();
-        component.push(current);
-        out[current].concat(parents[current]).forEach(function (next) {
-          if (!visited.has(next)) { visited.add(next); pending.push(next); }
-        });
-      }
-      if (component.length === 1) isolated.push(id); else components.push(component);
-    });
-    const positions = {};
-    const columnStep = LAYOUT.nodeW + LAYOUT.gapX;
-    const rowStep = LAYOUT.nodeH + LAYOUT.gapY;
-    const groups = components.map(function (component) {
-      const componentLayers = [];
-      for (let level = 0; level < rankCount; level += 1) {
-        const layer = component.filter(function (id) { return rank[id] === level; });
-        layer.sort(function (a, b) { return centerX[a] - centerX[b] || order.get(a) - order.get(b); });
-        if (layer.length) componentLayers.push({ level: level, nodes: layer });
-      }
-      const maxRows = Math.max.apply(null, componentLayers.map(function (layer) { return layer.nodes.length; }));
-      return { layers: componentLayers, rows: maxRows,
-        width: componentLayers[componentLayers.length - 1].level * columnStep + LAYOUT.nodeW,
-        height: (maxRows - 1) * rowStep + LAYOUT.nodeH };
-    });
-    if (isolated.length) {
-      const columns = Math.min(3, isolated.length);
-      groups.push({ isolated: isolated, columns: columns,
-        width: columns * LAYOUT.nodeW + (columns - 1) * LAYOUT.gapX,
-        height: (Math.ceil(isolated.length / columns) - 1) * rowStep + LAYOUT.nodeH });
-    }
-    const groupGapX = 80;
-    const groupGapY = 72;
-    const maxWidth = Math.max.apply(null, groups.map(function (group) { return group.width; }));
-    const totalWidth = groups.reduce(function (sum, group) { return sum + group.width + groupGapX; }, 0);
-    function arrange(limit) {
-      let x = 0, y = 0, shelfHeight = 0, width = 0;
-      const origins = [];
-      groups.forEach(function (group) {
-        if (x > 0 && x + group.width > limit) {
-          y += shelfHeight + groupGapY;
-          x = 0;
-          shelfHeight = 0;
-        }
-        origins.push({ x: x, y: y });
-        width = Math.max(width, x + group.width);
-        x += group.width + groupGapX;
-        shelfHeight = Math.max(shelfHeight, group.height);
+        return count ? sum / count : centerY.get(item.key);
       });
-      return { origins: origins, width: width, height: y + shelfHeight };
+      projectLayer(layer, desired);
     }
-    let best = null;
-    for (let width = maxWidth; width < totalWidth + columnStep; width += columnStep) {
-      const candidate = arrange(width);
-      const score = Math.max(candidate.width / 1.9, candidate.height);
-      if (!best || score < best.score) { candidate.score = score; best = candidate; }
+
+    for (let iter = 0; iter < 8; iter += 1) {
+      for (let l = 1; l < layers.length; l += 1) relaxY(l, true);
+      for (let l = layers.length - 2; l >= 0; l -= 1) relaxY(l, false);
     }
-    groups.forEach(function (group, index) {
-      const origin = best.origins[index];
-      if (group.isolated) {
-        group.isolated.forEach(function (id, position) {
-          positions[id] = { x: LAYOUT.padX + origin.x + (position % group.columns) * columnStep,
-            y: LAYOUT.padTop + origin.y + Math.floor(position / group.columns) * rowStep };
+    for (let l = 1; l < layers.length; l += 1) relaxY(l, true);
+    let minTop = Infinity;
+    let maxBottom = -Infinity;
+    items.forEach(function (item) {
+      const cy = centerY.get(item.key);
+      const half = item.dummy ? LAYOUT.dummyHalf : LAYOUT.nodeH / 2;
+      minTop = Math.min(minTop, cy - half);
+      maxBottom = Math.max(maxBottom, cy + half);
+    });
+    const contentHeight = Math.max(maxBottom - minTop, LAYOUT.nodeH);
+    const worldH = Math.max(420, Math.round(contentHeight + LAYOUT.padTop + LAYOUT.padBottom));
+    const offsetY = (worldH - contentHeight) / 2 - minTop;
+    items.forEach(function (item) {
+      item.y = centerY.get(item.key) + offsetY;
+      item.cy = item.y;
+    });
+
+    /* ---- 端口分配：按目标上下顺序展开，分支不缠在一起 ---- */
+    function portSpread(count, center) {
+      if (count <= 1) return [center];
+      const span = Math.min(LAYOUT.nodeH * 0.58, (count - 1) * 12);
+      const result = [];
+      for (let i = 0; i < count; i += 1) {
+        result.push(center - span / 2 + span * (i / (count - 1)));
+      }
+      return result;
+    }
+
+    items.forEach(function (item) {
+      if (item.dummy) return;
+      item.outSegs.sort(function (a, b) {
+        return a.lower.y - b.lower.y || a.lower.layer - b.lower.layer || a.edgeIndex - b.edgeIndex;
+      });
+      item.inSegs.sort(function (a, b) {
+        return a.upper.y - b.upper.y || a.upper.layer - b.upper.layer || a.edgeIndex - b.edgeIndex;
+      });
+      const outPorts = portSpread(item.outSegs.length, item.y);
+      item.outSegs.forEach(function (seg, idx) { seg.tailY = outPorts[idx]; });
+      const inPorts = portSpread(item.inSegs.length, item.y);
+      item.inSegs.forEach(function (seg, idx) { seg.headY = inPorts[idx]; });
+    });
+    segments.forEach(function (seg) {
+      if (seg.upper.dummy) seg.tailY = seg.upper.y;
+      if (seg.lower.dummy) seg.headY = seg.lower.y;
+    });
+
+    /* ---- 列间通道：同一列间距内分配不同纵向轨道，避免并线重叠 ---- */
+    const gapLaneCount = new Array(Math.max(0, layers.length - 1)).fill(0);
+    function lanePairCross(a, b) {
+      const aMin = Math.min(a.tailY, a.headY);
+      const aMax = Math.max(a.tailY, a.headY);
+      const bMin = Math.min(b.tailY, b.headY);
+      const bMax = Math.max(b.tailY, b.headY);
+      let count = 0;
+      if (b.tailY > aMin + 0.5 && b.tailY < aMax - 0.5) count += 1;
+      if (a.headY > bMin + 0.5 && a.headY < bMax - 0.5) count += 1;
+      return count;
+    }
+
+    for (let l = 0; l < layers.length - 1; l += 1) {
+      const needLane = segments.filter(function (seg) {
+        return seg.upper.layer === l && Math.abs(seg.headY - seg.tailY) > 0.5;
+      });
+      needLane.sort(function (a, b) {
+        const aMin = Math.min(a.tailY, a.headY);
+        const bMin = Math.min(b.tailY, b.headY);
+        return aMin - bMin || Math.abs(b.headY - b.tailY) - Math.abs(a.headY - a.tailY) ||
+          a.edgeIndex - b.edgeIndex;
+      });
+      const lanes = [];
+      needLane.forEach(function (seg) {
+        const minY = Math.min(seg.tailY, seg.headY);
+        const maxY = Math.max(seg.tailY, seg.headY);
+        let placed = -1;
+        for (let i = 0; i < lanes.length; i += 1) {
+          if (lanes[i].lastEnd + 12 <= minY) {
+            placed = i;
+            break;
+          }
+        }
+        if (placed === -1) {
+          lanes.push({ lastEnd: maxY, segs: [seg] });
+          placed = lanes.length - 1;
+        } else {
+          lanes[placed].lastEnd = maxY;
+          lanes[placed].segs.push(seg);
+        }
+        seg.laneOrder = placed;
+      });
+      function laneScore(laneList) {
+        let sum = 0;
+        for (let i = 0; i < laneList.length; i += 1) {
+          for (let j = i + 1; j < laneList.length; j += 1) {
+            laneList[i].segs.forEach(function (a) {
+              laneList[j].segs.forEach(function (b) {
+                sum += lanePairCross(a, b);
+              });
+            });
+          }
+        }
+        return sum;
+      }
+      let score = laneScore(lanes);
+      let improved = true;
+      let passes = 0;
+      while (improved && passes < 16) {
+        improved = false;
+        passes += 1;
+        for (let i = 0; i + 1 < lanes.length; i += 1) {
+          const swapped = lanes.slice();
+          const temp = swapped[i];
+          swapped[i] = swapped[i + 1];
+          swapped[i + 1] = temp;
+          const nextScore = laneScore(swapped);
+          if (nextScore < score) {
+            lanes[i] = swapped[i];
+            lanes[i + 1] = swapped[i + 1];
+            score = nextScore;
+            improved = true;
+          }
+        }
+      }
+      lanes.forEach(function (lane, idx) {
+        lane.segs.forEach(function (seg) {
+          seg.laneOrder = idx;
+          seg.laneCount = lanes.length;
         });
+      });
+      gapLaneCount[l] = lanes.length;
+    }
+
+    /* ---- 横向列位置、轨道位置与节点坐标 ---- */
+    const layerX = [];
+    let xCursor = LAYOUT.padX;
+    for (let l = 0; l < layers.length; l += 1) {
+      layerX.push(xCursor);
+      if (l < layers.length - 1) {
+        const laneCount = gapLaneCount[l] || 0;
+        const needed = laneCount > 0 ? (laneCount - 1) * LAYOUT.laneSpacing + LAYOUT.lanePad * 2 : 0;
+        xCursor += LAYOUT.nodeW + Math.max(LAYOUT.gapX, needed);
+      }
+    }
+    segments.forEach(function (seg) {
+      if (seg.laneOrder == null || seg.laneCount <= 0) return;
+      const l = seg.upper.layer;
+      const gapLeft = layerX[l] + LAYOUT.nodeW;
+      const gapRight = layerX[l + 1];
+      const count = seg.laneCount;
+      const usable = Math.max(0, gapRight - gapLeft - LAYOUT.lanePad * 2);
+      const spacing = count > 1 ? usable / (count - 1) : 0;
+      seg.laneX = count > 1
+        ? gapLeft + LAYOUT.lanePad + seg.laneOrder * spacing
+        : (gapLeft + gapRight) / 2;
+    });
+
+    items.forEach(function (item) {
+      if (item.dummy) {
+        item.cx = layerX[item.layer] + LAYOUT.nodeW / 2;
       } else {
-        group.layers.forEach(function (layer) {
-          layer.nodes.forEach(function (id, position) {
-            positions[id] = { x: LAYOUT.padX + origin.x + layer.level * columnStep,
-              y: LAYOUT.padTop + origin.y + ((group.rows - layer.nodes.length) / 2 + position) * rowStep };
-          });
-        });
+        item.cx = layerX[item.layer];
       }
     });
-    let worldW = Math.max(640, best.width + LAYOUT.padX * 2);
-    let worldH = Math.max(420, best.height + LAYOUT.padTop + LAYOUT.padBottom);
-    const manual = cleanPositions(track.positions, nodeIds);
-    Object.keys(manual).forEach(function (id) {
-      positions[id] = manual[id];
-      worldW = Math.max(worldW, manual[id].x + LAYOUT.nodeW + LAYOUT.padX);
-      worldH = Math.max(worldH, manual[id].y + LAYOUT.nodeH + LAYOUT.padBottom);
+
+    const worldW = Math.max(640, Math.round(layerX[layers.length - 1] + LAYOUT.nodeW + LAYOUT.padX));
+
+    /* ---- 生成节点（自动位置 + 手动位置覆盖与碰撞避让） ---- */
+    const positions = {};
+    items.forEach(function (item) {
+      if (item.dummy) return;
+      positions[item.nodeId] = { x: item.cx, y: item.cy - LAYOUT.nodeH / 2 };
     });
-    const placed = Object.keys(manual).map(function (id) { return positions[id]; });
+
+    const manual = cleanPositions(track.positions, nodeIds);
+    const manualIds = Object.keys(manual);
+    let worldWFinal = worldW;
+    let worldHFinal = worldH;
+    manualIds.forEach(function (id) {
+      positions[id] = manual[id];
+      worldWFinal = Math.max(worldWFinal, Math.ceil(manual[id].x + LAYOUT.nodeW + LAYOUT.padX));
+      worldHFinal = Math.max(worldHFinal, Math.ceil(manual[id].y + LAYOUT.nodeH + LAYOUT.padBottom));
+    });
+    const placed = manualIds.map(function (id) { return positions[id]; });
     nodeIds.filter(function (id) { return !manual[id]; }).forEach(function (id) {
       const point = positions[id];
       while (placed.some(function (other) {
@@ -713,7 +1061,8 @@
         point.y += LAYOUT.nodeH + LAYOUT.gapY;
       }
       placed.push(point);
-      worldH = Math.max(worldH, point.y + LAYOUT.nodeH + LAYOUT.padBottom);
+      worldHFinal = Math.max(worldHFinal, Math.ceil(point.y + LAYOUT.nodeH + LAYOUT.padBottom));
+      worldWFinal = Math.max(worldWFinal, Math.ceil(point.x + LAYOUT.nodeW + LAYOUT.padX));
     });
 
     const nodes = nodeIds.map(function (id) {
@@ -730,260 +1079,309 @@
       };
     });
     const nodeById = new Map();
-    nodes.forEach(function (node) {
-      nodeById.set(node.id, node);
-    });
+    nodes.forEach(function (node) { nodeById.set(node.id, node); });
 
-    // 端口排序：按相连节点的纵向位置分散侧边连线
-    const childrenByFrom = {};
-    const parentsByTo = {};
-    links.forEach(function (link) {
-      if (!childrenByFrom[link.from]) childrenByFrom[link.from] = [];
-      childrenByFrom[link.from].push(link.to);
-      if (!parentsByTo[link.to]) parentsByTo[link.to] = [];
-      parentsByTo[link.to].push(link.from);
-    });
-    Object.keys(childrenByFrom).forEach(function (id) {
-      childrenByFrom[id].sort(function (a, b) {
-        return nodeById.get(a).y - nodeById.get(b).y || order.get(a) - order.get(b);
-      });
-    });
-    Object.keys(parentsByTo).forEach(function (id) {
-      parentsByTo[id].sort(function (a, b) {
-        return nodeById.get(a).y - nodeById.get(b).y || order.get(a) - order.get(b);
-      });
-    });
+    /* ---- 连线：自动布局用分层正交走线；有手动位置时走避障网格 ---- */
+    const hasCyclic = chains.some(function (chain) { return chain.cyclic; });
+    let edges = [];
 
-    function portOffset(index, count, width, ratio) {
-      if (count <= 1) return 0;
-      const span = Math.min(width * ratio, (count - 1) * 18);
-      return (index / (count - 1) - 0.5) * span;
-    }
-
-    const occupiedSegments = [];
-
-    function routeAroundNodes(start, end) {
-      const padding = 6;
-      const boxes = nodes.map(function (node) {
-        return { left: node.x - padding, right: node.x + node.w + padding,
-          top: node.y - padding, bottom: node.y + node.h + padding };
-      });
-      const xs = [start.x, end.x, 0, worldW];
-      const ys = [start.y, end.y, 0, worldH];
-      boxes.forEach(function (box) {
-        if (box.left >= 0) xs.push(box.left);
-        if (box.right <= worldW) xs.push(box.right);
-        if (box.top >= 0) ys.push(box.top);
-        if (box.bottom <= worldH) ys.push(box.bottom);
-        if (box.left - 14 >= 0) xs.push(box.left - 14);
-        if (box.right + 14 <= worldW) xs.push(box.right + 14);
-        if (box.top - 14 >= 0) ys.push(box.top - 14);
-        if (box.bottom + 14 <= worldH) ys.push(box.bottom + 14);
-      });
-      const unique = function (values) { return Array.from(new Set(values)).sort(function (a, b) { return a - b; }); };
-      const gridX = unique(xs);
-      const gridY = unique(ys);
-      const cols = gridX.length;
-      const rows = gridY.length;
-      const startX = gridX.indexOf(start.x), startY = gridY.indexOf(start.y);
-      const endX = gridX.indexOf(end.x), endY = gridY.indexOf(end.y);
-      const heap = [];
-      const distances = new Map();
-      const previous = new Map();
-      function push(item) {
-        heap.push(item);
-        let index = heap.length - 1;
-        while (index > 0) {
-          const parent = Math.floor((index - 1) / 2);
-          if (heap[parent].score <= item.score) break;
-          heap[index] = heap[parent];
-          index = parent;
-        }
-        heap[index] = item;
-      }
-      function pop() {
-        const first = heap[0], last = heap.pop();
-        if (heap.length) {
-          let index = 0;
-          while (index * 2 + 1 < heap.length) {
-            let child = index * 2 + 1;
-            if (child + 1 < heap.length && heap[child + 1].score < heap[child].score) child += 1;
-            if (heap[child].score >= last.score) break;
-            heap[index] = heap[child];
-            index = child;
+    if (manualIds.length || hasCyclic) {
+      edges = routeManualEdges(links, nodes, nodeById, worldWFinal, worldHFinal);
+    } else {
+      chains.forEach(function (chain) {
+        const points = [];
+        chain.segs.forEach(function (seg) {
+          const tailAnchor = seg.upper.dummy
+            ? { x: seg.upper.cx, y: seg.upper.cy }
+            : { x: nodeById.get(seg.upper.nodeId).x + LAYOUT.nodeW, y: seg.tailY };
+          const headAnchor = seg.lower.dummy
+            ? { x: seg.lower.cx, y: seg.lower.cy }
+            : { x: nodeById.get(seg.lower.nodeId).x, y: seg.headY };
+          points.push(tailAnchor);
+          if (seg.laneX != null) {
+            points.push({ x: seg.laneX, y: seg.tailY });
+            points.push({ x: seg.laneX, y: seg.headY });
           }
-          heap[index] = last;
-        }
-        return first;
-      }
-      function blocked(x1, y1, x2, y2) {
-        return boxes.some(function (box) {
-          if (y1 === y2) return y1 > box.top && y1 < box.bottom && Math.min(x1, x2) < box.right && Math.max(x1, x2) > box.left;
-          return x1 > box.left && x1 < box.right && Math.min(y1, y2) < box.bottom && Math.max(y1, y2) > box.top;
+          points.push(headAnchor);
         });
-      }
-      function congestion(x1, y1, x2, y2) {
-        let penalty = 0;
-        const horizontal = y1 === y2;
-        occupiedSegments.forEach(function (segment) {
-          if (horizontal === segment.horizontal) {
-            const distance = Math.abs((horizontal ? y1 : x1) - segment.fixed);
-            if (distance >= 12) return;
-            const overlap = Math.min(Math.max(horizontal ? x1 : y1, horizontal ? x2 : y2), segment.max) -
-              Math.max(Math.min(horizontal ? x1 : y1, horizontal ? x2 : y2), segment.min);
-            if (overlap > 0) penalty += overlap * (distance < 1 ? 8 : 2);
-          } else {
-            const coordinate = segment.fixed;
-            const other = horizontal ? y1 : x1;
-            const min = Math.min(horizontal ? x1 : y1, horizontal ? x2 : y2);
-            const max = Math.max(horizontal ? x1 : y1, horizontal ? x2 : y2);
-            if (coordinate > min && coordinate < max && other > segment.min && other < segment.max) penalty += 30;
-          }
+        edges.push({
+          fromTopic: chain.link.from,
+          toTopic: chain.link.to,
+          d: polylineFromPoints(points, LAYOUT.corner),
+          waypoints: points,
         });
-        return penalty;
-      }
-      function key(x, y, direction) { return (y * cols + x) * 3 + direction; }
-      const initial = key(startX, startY, 0);
-      distances.set(initial, 0);
-      push({ x: startX, y: startY, direction: 0, cost: 0, score: 0, key: initial });
-      let found = null;
-      while (heap.length) {
-        const current = pop();
-        if (current.cost !== distances.get(current.key)) continue;
-        if (current.x === endX && current.y === endY) { found = current.key; break; }
-        [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(function (step) {
-          const x = current.x + step[0], y = current.y + step[1];
-          if (x < 0 || y < 0 || x >= cols || y >= rows ||
-              blocked(gridX[current.x], gridY[current.y], gridX[x], gridY[y])) return;
-          const direction = step[0] ? 1 : 2;
-          const cost = current.cost + Math.abs(gridX[x] - gridX[current.x]) + Math.abs(gridY[y] - gridY[current.y]) +
-            (current.direction && current.direction !== direction ? 18 : 0) +
-            congestion(gridX[current.x], gridY[current.y], gridX[x], gridY[y]);
-          const nextKey = key(x, y, direction);
-          if (cost >= (distances.has(nextKey) ? distances.get(nextKey) : Infinity)) return;
-          distances.set(nextKey, cost);
-          previous.set(nextKey, current.key);
-          push({ x: x, y: y, direction: direction, cost: cost, key: nextKey,
-            score: cost + Math.abs(gridX[x] - end.x) + Math.abs(gridY[y] - end.y) });
-        });
-      }
-      if (found === null) return null;
-      const points = [];
-      while (found !== undefined) {
-        const index = Math.floor(found / 3);
-        points.push({ x: gridX[index % cols], y: gridY[Math.floor(index / cols)] });
-        found = previous.get(found);
-      }
-      return points.reverse().filter(function (point, index, all) {
-        return index === 0 || index === all.length - 1 ||
-          !((all[index - 1].x === point.x && point.x === all[index + 1].x) ||
-            (all[index - 1].y === point.y && point.y === all[index + 1].y));
       });
     }
 
-    function curvedPath(points) {
-      const clean = points.filter(function (point, index) {
-        return !index || point.x !== points[index - 1].x || point.y !== points[index - 1].y;
-      });
-      const simplified = clean.filter(function (point, index) {
-        if (!index || index === clean.length - 1) return true;
-        const before = clean[index - 1], after = clean[index + 1];
-        const dx1 = point.x - before.x, dy1 = point.y - before.y;
-        const dx2 = after.x - point.x, dy2 = after.y - point.y;
-        return dx1 * dy2 !== dy1 * dx2 || dx1 * dx2 + dy1 * dy2 < 0;
-      });
-      function coord(point) { return round1(point.x) + ' ' + round1(point.y); }
-      let result = 'M ' + coord(simplified[0]);
-      for (let index = 1; index < simplified.length - 1; index += 1) {
-        const previous = simplified[index - 1], corner = simplified[index], next = simplified[index + 1];
-        const before = Math.hypot(corner.x - previous.x, corner.y - previous.y);
-        const after = Math.hypot(next.x - corner.x, next.y - corner.y);
-        let radius = Math.min(48, before / 2, after / 2);
-        let enter, leave;
-        while (radius > 1) {
-          enter = { x: corner.x + (previous.x - corner.x) * radius / before,
-            y: corner.y + (previous.y - corner.y) * radius / before };
-          leave = { x: corner.x + (next.x - corner.x) * radius / after,
-            y: corner.y + (next.y - corner.y) * radius / after };
-          const blocked = nodes.some(function (node) {
-            for (let sample = 0; sample <= 24; sample += 1) {
-              const t = sample / 24, inverse = 1 - t;
-              const x = inverse * inverse * enter.x + 2 * inverse * t * corner.x + t * t * leave.x;
-              const y = inverse * inverse * enter.y + 2 * inverse * t * corner.y + t * t * leave.y;
-              if (x > node.x - 2 && x < node.x + node.w + 2 && y > node.y - 2 && y < node.y + node.h + 2) return true;
-            }
-            return false;
-          });
-          if (!blocked) break;
-          radius /= 2;
-        }
-        if (radius <= 1) result += ' L ' + coord(corner);
-        else result += ' L ' + coord(enter) + ' Q ' + coord(corner) + ' ' + coord(leave);
-      }
-      if (simplified.length > 1) result += ' L ' + coord(simplified[simplified.length - 1]);
-      return result;
-    }
-
-    function smoothCurve(sx, sy, ex, ey, edgeIndex) {
-      const dx = ex - sx;
-      const dy = ey - sy;
-      const horizontal = Math.abs(dx) >= Math.abs(dy);
-      const direction = horizontal ? (dx >= 0 ? 1 : -1) : (dy >= 0 ? 1 : -1);
-      const span = horizontal ? Math.abs(dx) : Math.abs(dy);
-      const reach = Math.min(120, Math.max(34, span * 0.42));
-      const bow = Math.min(72, Math.max(24, span * 0.14));
-      const sign = edgeIndex % 3 === 1 ? -1 : 1;
-      let c1, c2;
-      if (horizontal) {
-        const sag = Math.abs(dy) < 18 ? bow * sign : 0;
-        c1 = { x: sx + direction * reach, y: sy + sag };
-        c2 = { x: ex - direction * reach, y: ey + sag };
-      } else {
-        const sag = Math.abs(dx) < 18 ? bow * sign : 0;
-        c1 = { x: sx + sag, y: sy + direction * reach };
-        c2 = { x: ex + sag, y: ey - direction * reach };
-      }
-      return 'M ' + round1(sx) + ' ' + round1(sy) + ' C ' + round1(c1.x) + ' ' + round1(c1.y) + ' ' +
-        round1(c2.x) + ' ' + round1(c2.y) + ' ' + round1(ex) + ' ' + round1(ey);
-    }
-
-    const edges = links.map(function (link, edgeIndex) {
-      const fromNode = nodeById.get(link.from);
-      const toNode = nodeById.get(link.to);
-      const childList = childrenByFrom[link.from] || [];
-      const parentList = parentsByTo[link.to] || [];
-      let sx, sy, ex, ey;
-      let start, end;
-      if (toNode.x >= fromNode.x + fromNode.w || fromNode.x >= toNode.x + toNode.w) {
-        const right = toNode.x > fromNode.x;
-        sx = fromNode.x + (right ? fromNode.w : 0);
-        sy = fromNode.y + fromNode.h / 2 + portOffset(childList.indexOf(link.to), childList.length, fromNode.h, 0.65);
-        ex = toNode.x + (right ? 0 : toNode.w);
-        ey = toNode.y + toNode.h / 2 + portOffset(parentList.indexOf(link.from), parentList.length, toNode.h, 0.65);
-        start = { x: sx + (right ? 7 : -7), y: sy };
-        end = { x: ex + (right ? -7 : 7), y: ey };
-      } else {
-        const down = toNode.y > fromNode.y;
-        sx = fromNode.x + fromNode.w / 2;
-        sy = fromNode.y + (down ? fromNode.h : 0);
-        ex = toNode.x + toNode.w / 2;
-        ey = toNode.y + (down ? 0 : toNode.h);
-        start = { x: sx, y: sy + (down ? 7 : -7) };
-        end = { x: ex, y: ey + (down ? -7 : 7) };
-      }
-      const points = [{ x: sx, y: sy }, { x: ex, y: ey }];
-      const d = smoothCurve(sx, sy, ex, ey, edgeIndex);
-      return {
-        fromTopic: link.from,
-        toTopic: link.to,
-        d: d,
-        waypoints: points,
-      };
-    });
-
-    return { nodes: nodes, edges: edges, worldW: worldW, worldH: worldH };
+    return { nodes: nodes, edges: edges, worldW: worldWFinal, worldH: worldHFinal };
   }
 
+  /* 手动位置（编辑器拖拽）时的正交避障路由：网格 A*，不穿节点 */
+  function routeManualEdges(links, nodes, nodeById, worldW, worldH) {
+    const margin = 6;
+    const stub = 10;
+    const boxes = nodes.map(function (node) {
+      return {
+        id: node.id,
+        left: node.x - margin,
+        right: node.x + node.w + margin,
+        top: node.y - margin,
+        bottom: node.y + node.h + margin,
+      };
+    });
+    const outSeg = {};
+    const inSeg = {};
+    nodes.forEach(function (node) {
+      outSeg[node.id] = [];
+      inSeg[node.id] = [];
+    });
+    const edgeList = links.map(function (link, idx) {
+      const fromNode = nodeById.get(link.from);
+      const toNode = nodeById.get(link.to);
+      const item = {
+        edge: link,
+        index: idx,
+        fromNode: fromNode,
+        toNode: toNode,
+        tailY: 0,
+        headY: 0,
+      };
+      outSeg[link.from].push(item);
+      inSeg[link.to].push(item);
+      return item;
+    });
+    function spread(count, center) {
+      if (count <= 1) return [center];
+      const span = Math.min(LAYOUT.nodeH * 0.58, (count - 1) * 12);
+      const result = [];
+      for (let i = 0; i < count; i += 1) result.push(center - span / 2 + span * (i / (count - 1)));
+      return result;
+    }
+    nodes.forEach(function (node) {
+      const outs = outSeg[node.id];
+      outs.sort(function (a, b) {
+        return (a.toNode.y + a.toNode.h / 2) - (b.toNode.y + b.toNode.h / 2) || a.index - b.index;
+      });
+      const outYs = spread(outs.length, node.y + node.h / 2);
+      outs.forEach(function (item, idx) { item.tailY = outYs[idx]; });
+      const ins = inSeg[node.id];
+      ins.sort(function (a, b) {
+        return (a.fromNode.y + a.fromNode.h / 2) - (b.fromNode.y + b.fromNode.h / 2) || a.index - b.index;
+      });
+      const inYs = spread(ins.length, node.y + node.h / 2);
+      ins.forEach(function (item, idx) { item.headY = inYs[idx]; });
+    });
+    edgeList.forEach(function (item) {
+      item.tailX = item.fromNode.x + item.fromNode.w;
+      item.headX = item.toNode.x;
+      item.start = { x: item.tailX + stub, y: item.tailY };
+      item.end = { x: item.headX - stub, y: item.headY };
+    });
+
+    const xsRaw = [0, worldW];
+    const ysRaw = [0, worldH];
+    boxes.forEach(function (box) {
+      xsRaw.push(box.left, box.right);
+      ysRaw.push(box.top, box.bottom);
+    });
+    edgeList.forEach(function (item) {
+      xsRaw.push(item.tailX, item.headX, item.start.x, item.end.x);
+      ysRaw.push(item.tailY, item.headY, item.start.y, item.end.y);
+    });
+    function uniqueSorted(values) {
+      const sorted = values.slice().sort(function (a, b) { return a - b; });
+      const result = [];
+      sorted.forEach(function (value) {
+        if (!result.length || value - result[result.length - 1] > 0.001) result.push(value);
+      });
+      return result;
+    }
+    const gridX = uniqueSorted(xsRaw);
+    const gridY = uniqueSorted(ysRaw);
+    const cols = gridX.length;
+    const rows = gridY.length;
+    function nearestIndex(arr, value) {
+      let best = 0;
+      let bestDiff = Infinity;
+      for (let i = 0; i < arr.length; i += 1) {
+        const diff = Math.abs(arr[i] - value);
+        if (diff < bestDiff) {
+          bestDiff = diff;
+          best = i;
+        }
+      }
+      return best;
+    }
+    function segmentHitsBox(x1, y1, x2, y2) {
+      for (let bi = 0; bi < boxes.length; bi += 1) {
+        const box = boxes[bi];
+        if (y1 > box.top + 0.01 && y1 < box.bottom - 0.01 &&
+            Math.max(x1, x2) > box.left + 0.01 && Math.min(x1, x2) < box.right - 0.01) return true;
+        if (x1 > box.left + 0.01 && x1 < box.right - 0.01 &&
+            Math.max(y1, y2) > box.top + 0.01 && Math.min(y1, y2) < box.bottom - 0.01) return true;
+      }
+      return false;
+    }
+    const blockedH = [];
+    const blockedV = [];
+    for (let yi = 0; yi < rows; yi += 1) {
+      blockedH[yi] = new Array(Math.max(0, cols - 1)).fill(false);
+      blockedV[yi] = new Array(cols).fill(false);
+    }
+    for (let yi = 0; yi < rows; yi += 1) {
+      for (let xi = 0; xi < cols - 1; xi += 1) {
+        blockedH[yi][xi] = segmentHitsBox(gridX[xi], gridY[yi], gridX[xi + 1], gridY[yi]);
+      }
+    }
+    for (let yi = 0; yi < rows - 1; yi += 1) {
+      for (let xi = 0; xi < cols; xi += 1) {
+        blockedV[yi][xi] = segmentHitsBox(gridX[xi], gridY[yi], gridX[xi], gridY[yi + 1]);
+      }
+    }
+    const usedH = [];
+    const usedV = [];
+    for (let yi = 0; yi < rows; yi += 1) {
+      usedH[yi] = new Array(Math.max(0, cols - 1)).fill(0);
+      usedV[yi] = new Array(cols).fill(0);
+    }
+    const stateCount = rows * cols * 3;
+    const dist = new Float64Array(stateCount);
+    const prev = new Int32Array(stateCount);
+    function heapPush(heap, state, score) {
+      const states = heap.states;
+      const scores = heap.scores;
+      let i = states.length;
+      states.push(state);
+      scores.push(score);
+      while (i > 0) {
+        const p = (i - 1) >> 1;
+        if (scores[p] <= score) break;
+        states[i] = states[p];
+        scores[i] = scores[p];
+        i = p;
+      }
+      states[i] = state;
+      scores[i] = score;
+    }
+    function heapPop(heap) {
+      const states = heap.states;
+      const scores = heap.scores;
+      const topState = states[0];
+      const topScore = scores[0];
+      const lastState = states.pop();
+      const lastScore = scores.pop();
+      if (states.length) {
+        let i = 0;
+        const n = states.length;
+        while (true) {
+          let child = i * 2 + 1;
+          if (child >= n) break;
+          if (child + 1 < n && scores[child + 1] < scores[child]) child += 1;
+          if (scores[child] >= lastScore) break;
+          states[i] = states[child];
+          scores[i] = scores[child];
+          i = child;
+        }
+        states[i] = lastState;
+        scores[i] = lastScore;
+      }
+      return { state: topState, score: topScore };
+    }
+    const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+    function findPath(item) {
+      dist.fill(Infinity);
+      prev.fill(-1);
+      const sXi = nearestIndex(gridX, item.start.x);
+      const sYi = nearestIndex(gridY, item.start.y);
+      const eXi = nearestIndex(gridX, item.end.x);
+      const eYi = nearestIndex(gridY, item.end.y);
+      const heap = { states: [], scores: [] };
+      const startState = (sYi * cols + sXi) * 3 + 2;
+      dist[startState] = 0;
+      function heuristic(xi, yi) {
+        return Math.abs(gridX[xi] - gridX[eXi]) + Math.abs(gridY[yi] - gridY[eYi]);
+      }
+      heapPush(heap, startState, heuristic(sXi, sYi));
+      let bestState = -1;
+      while (heap.states.length) {
+        const popped = heapPop(heap);
+        const state = popped.state;
+        const cell = Math.floor(state / 3);
+        const dir = state % 3;
+        const xi = cell % cols;
+        const yi = Math.floor(cell / cols);
+        const g = dist[state];
+        if (popped.score > g + heuristic(xi, yi) + 0.01) continue;
+        if (xi === eXi && yi === eYi) {
+          bestState = state;
+          break;
+        }
+        for (let di = 0; di < dirs.length; di += 1) {
+          const nxi = xi + dirs[di][0];
+          const nyi = yi + dirs[di][1];
+          if (nxi < 0 || nyi < 0 || nxi >= cols || nyi >= rows) continue;
+          let nextDir;
+          if (dirs[di][0] !== 0) {
+            nextDir = 0;
+            if (blockedH[yi][Math.min(xi, nxi)]) continue;
+          } else {
+            nextDir = 1;
+            if (blockedV[Math.min(yi, nyi)][xi]) continue;
+          }
+          const stepDist = Math.abs(gridX[nxi] - gridX[xi]) + Math.abs(gridY[nyi] - gridY[yi]);
+          const bend = dir !== 2 && dir !== nextDir ? 26 : 0;
+          let reuse = 0;
+          if (nextDir === 0) reuse = usedH[yi][Math.min(xi, nxi)] * 24;
+          else reuse = usedV[Math.min(yi, nyi)][xi] * 24;
+          const nextState = (nyi * cols + nxi) * 3 + nextDir;
+          const ng = g + stepDist + bend + reuse;
+          if (ng + 0.001 < dist[nextState]) {
+            dist[nextState] = ng;
+            prev[nextState] = state;
+            heapPush(heap, nextState, ng + heuristic(nxi, nyi));
+          }
+        }
+      }
+      if (bestState < 0) return null;
+      const cells = [];
+      let cursor = bestState;
+      while (cursor !== -1) {
+        const cell = Math.floor(cursor / 3);
+        cells.push({
+          xi: cell % cols,
+          yi: Math.floor(cell / cols),
+          x: gridX[cell % cols],
+          y: gridY[Math.floor(cell / cols)],
+        });
+        cursor = prev[cursor];
+      }
+      cells.reverse();
+      for (let i = 1; i < cells.length; i += 1) {
+        const a = cells[i - 1];
+        const b = cells[i];
+        if (a.yi === b.yi) usedH[a.yi][Math.min(a.xi, b.xi)] += 1;
+        else usedV[Math.min(a.yi, b.yi)][a.xi] += 1;
+      }
+      return cells;
+    }
+
+    const edges = [];
+    edgeList.forEach(function (item) {
+      const cells = findPath(item);
+      const points = [{ x: item.tailX, y: item.tailY }, item.start];
+      if (cells && cells.length) {
+        cells.forEach(function (cell) { points.push({ x: cell.x, y: cell.y }); });
+      }
+      points.push(item.end, { x: item.headX, y: item.headY });
+      edges.push({
+        fromTopic: item.edge.from,
+        toTopic: item.edge.to,
+        d: polylineFromPoints(points, LAYOUT.corner),
+        waypoints: points,
+      });
+    });
+    return edges;
+  }
   /* ---------- 页面元素与状态 ---------- */
 
   const mobileQuery = window.matchMedia(MOBILE_QUERY);
@@ -1045,6 +1443,7 @@
     filter: 'all',
     query: '',
     activeTopic: null,
+    hoverTopic: null,
     drawerMode: null,
     editorOpen: false,
     showDraft: false,
@@ -1134,7 +1533,8 @@
       .map(function (edge) {
         return (
           '<path class="route-edge" data-from-topic="' + esc(edge.fromTopic) +
-          '" data-to-topic="' + esc(edge.toTopic) + '" d="' + edge.d + '"></path>'
+          '" data-to-topic="' + esc(edge.toTopic) + '" d="' + edge.d + '"></path>' +
+          '<path class="route-edge-halo" d="' + edge.d + '"></path>'
         );
       })
       .join('');
@@ -1415,21 +1815,37 @@
     normalizeFilter(track);
     const matches = computeMatches(track);
     const layout = state.layout;
+    const focusTopic = state.hoverTopic || state.activeTopic;
+    const near = new Set();
+    if (focusTopic) {
+      near.add(focusTopic);
+      layout.edges.forEach(function (edge) {
+        if (edge.fromTopic === focusTopic) near.add(edge.toTopic);
+        if (edge.toTopic === focusTopic) near.add(edge.fromTopic);
+      });
+    }
 
     Array.prototype.forEach.call(els.nodesLayer.querySelectorAll('.route-node'), function (node) {
       const id = node.dataset.topic;
-      const dim = !matches.main.has(id);
+      const active = id === state.activeTopic;
+      const hover = id === state.hoverTopic;
+      const isNear = !!focusTopic && near.has(id) && id !== focusTopic;
+      const dim = focusTopic ? !near.has(id) : !matches.main.has(id);
       node.classList.toggle('is-dim', dim);
-      node.classList.toggle('is-active', id === state.activeTopic);
-      node.setAttribute('aria-pressed', id === state.activeTopic ? 'true' : 'false');
+      node.classList.toggle('is-active', active);
+      node.classList.toggle('is-hover', hover);
+      node.classList.toggle('is-near', isNear);
+      node.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
 
     Array.prototype.forEach.call(els.edgeGroup.querySelectorAll('.route-edge'), function (edge) {
       const fromTopic = edge.dataset.fromTopic;
       const toTopic = edge.dataset.toTopic;
       const active =
-        !!state.activeTopic && (fromTopic === state.activeTopic || toTopic === state.activeTopic);
-      const dim = !matches.main.has(fromTopic) && !matches.main.has(toTopic);
+        !!focusTopic && (fromTopic === focusTopic || toTopic === focusTopic);
+      const dim = focusTopic
+        ? !active
+        : !matches.main.has(fromTopic) && !matches.main.has(toTopic);
       edge.classList.toggle('is-dim', dim && !active);
       edge.classList.toggle('is-active', active);
       edge.style.markerEnd = active ? 'url(#routeArrowActive)' : 'url(#routeArrow)';
@@ -1439,11 +1855,14 @@
       els.timeline.querySelectorAll('.tl-card, .tl-ref'),
       function (card) {
         const id = card.dataset.topic;
-        const dim = !matches.main.has(id);
+        const active = id === state.activeTopic;
+        const isNear = !!focusTopic && near.has(id) && id !== focusTopic;
+        const dim = focusTopic ? !near.has(id) : !matches.main.has(id);
         card.classList.toggle('is-dim', dim);
-        card.classList.toggle('is-active', id === state.activeTopic);
+        card.classList.toggle('is-active', active);
+        card.classList.toggle('is-near', isNear);
         if (card.classList.contains('tl-card')) {
-          card.setAttribute('aria-pressed', id === state.activeTopic ? 'true' : 'false');
+          card.setAttribute('aria-pressed', active ? 'true' : 'false');
         }
       }
     );
@@ -1819,6 +2238,7 @@
     els.drawer.setAttribute('aria-hidden', 'true');
     els.drawerBackdrop.hidden = true;
     state.activeTopic = null;
+    state.hoverTopic = null;
     state.drawerMode = null;
     if (wasOpen && state.layout) applyStates();
   }
@@ -1837,6 +2257,7 @@
 
   function openOverview(scrollToExtras) {
     state.activeTopic = null;
+    state.hoverTopic = null;
     state.drawerMode = 'overview';
     renderOverview();
     showDrawer();
@@ -2045,6 +2466,7 @@
     const track = getEffectiveTrack(state.roleId);
     const layout = buildLayout(track);
     state.layout = layout;
+    state.hoverTopic = null;
     els.timeline.hidden = !mobileQuery.matches;
     els.world.style.width = layout.worldW + 'px';
     els.world.style.height = layout.worldH + 'px';
@@ -2138,6 +2560,41 @@
       const node = event.target.closest('.route-node');
       if (!node) return;
       openInspector(node.dataset.topic, { center: !mobileQuery.matches });
+    });
+
+    function setHoverTopic(topicId) {
+      if (state.hoverTopic === topicId) return;
+      state.hoverTopic = topicId;
+      if (state.layout) applyStates();
+    }
+
+    els.nodesLayer.addEventListener('pointerover', function (event) {
+      if (event.pointerType === 'touch') return;
+      const node = event.target.closest('.route-node');
+      if (!node) return;
+      setHoverTopic(node.dataset.topic);
+    });
+
+    els.nodesLayer.addEventListener('pointerout', function (event) {
+      if (event.pointerType === 'touch') return;
+      const node = event.target.closest('.route-node');
+      if (!node) return;
+      if (event.relatedTarget && node.contains(event.relatedTarget)) return;
+      if (state.hoverTopic === node.dataset.topic) setHoverTopic(null);
+    });
+
+    els.nodesLayer.addEventListener('focusin', function (event) {
+      const node = event.target.closest('.route-node');
+      if (!node) return;
+      setHoverTopic(node.dataset.topic);
+    });
+
+    els.nodesLayer.addEventListener('focusout', function (event) {
+      const node = event.target.closest('.route-node');
+      if (!node) return;
+      const next = event.relatedTarget;
+      if (next && next.closest && next.closest('.route-node')) return;
+      if (state.hoverTopic === node.dataset.topic) setHoverTopic(null);
     });
 
     els.timeline.addEventListener('click', function (event) {

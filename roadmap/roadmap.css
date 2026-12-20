@@ -20,7 +20,7 @@
   --topic-bg: #fffdf7;
   --topic-hover: #fff7e3;
   --edge-base: rgba(28, 40, 36, 0.24);
-  --map-bg: #eee7d8;
+  --map-bg: #f3f1e9;
   --topbar-bg: rgba(244, 240, 230, 0.92);
   --overlay-shadow: rgba(28, 40, 36, 0.16);
 
@@ -51,7 +51,7 @@
     --topic-bg: #1e2b2d;
     --topic-hover: #243538;
     --edge-base: rgba(210, 230, 220, 0.22);
-    --map-bg: #0d1415;
+    --map-bg: #101716;
     --topbar-bg: rgba(17, 25, 26, 0.92);
     --overlay-shadow: rgba(0, 0, 0, 0.5);
   }
@@ -78,7 +78,7 @@
   --topic-bg: #1e2b2d;
   --topic-hover: #243538;
   --edge-base: rgba(210, 230, 220, 0.22);
-  --map-bg: #0d1415;
+  --map-bg: #101716;
   --topbar-bg: rgba(17, 25, 26, 0.92);
   --overlay-shadow: rgba(0, 0, 0, 0.5);
 }
@@ -516,11 +516,32 @@ a {
   overflow: hidden;
   background-color: var(--map-bg);
   background-image:
+    radial-gradient(ellipse at 48% 40%, rgba(255, 255, 255, 0.62), transparent 58%),
     linear-gradient(var(--grid-major) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
     linear-gradient(var(--grid-minor) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
-  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  background-size: 100% 100%, 140px 140px, 140px 140px, 28px 28px, 28px 28px;
+}
+
+:root[data-theme="dark"] .workspace {
+  background-image:
+    radial-gradient(ellipse at 48% 40%, rgba(71, 116, 101, 0.15), transparent 58%),
+    linear-gradient(var(--grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(var(--grid-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .workspace {
+    background-image:
+      radial-gradient(ellipse at 48% 40%, rgba(71, 116, 101, 0.15), transparent 58%),
+      linear-gradient(var(--grid-major) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+      linear-gradient(var(--grid-minor) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
+  }
 }
 
 .map-view {
@@ -952,12 +973,33 @@ a {
   padding: 24px 20px 56px;
   background-color: var(--paper);
   background-image:
+    radial-gradient(ellipse at 48% 0%, rgba(255, 255, 255, 0.6), transparent 48%),
     linear-gradient(var(--grid-major) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
     linear-gradient(var(--grid-minor) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
-  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  background-size: 100% 100%, 140px 140px, 140px 140px, 28px 28px, 28px 28px;
   overscroll-behavior: contain;
+}
+
+:root[data-theme="dark"] .list-view {
+  background-image:
+    radial-gradient(ellipse at 48% 0%, rgba(71, 116, 101, 0.14), transparent 48%),
+    linear-gradient(var(--grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(var(--grid-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .list-view {
+    background-image:
+      radial-gradient(ellipse at 48% 0%, rgba(71, 116, 101, 0.14), transparent 48%),
+      linear-gradient(var(--grid-major) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+      linear-gradient(var(--grid-minor) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
+  }
 }
 
 .list-inner {

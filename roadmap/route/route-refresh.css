@@ -1,0 +1,364 @@
+/* Editorial route refresh. This layer intentionally sits above the existing route styles. */
+
+:root {
+  --paper: #f7f5ef;
+  --paper-deep: #ece9e0;
+  --panel: rgba(255, 255, 252, 0.88);
+  --panel-solid: #fffefa;
+  --ink: #202a28;
+  --ink-soft: #465450;
+  --muted: #7a8580;
+  --line: rgba(32, 42, 40, 0.13);
+  --line-strong: rgba(32, 42, 40, 0.24);
+  --grid-minor: rgba(71, 96, 86, 0.055);
+  --grid-major: rgba(71, 96, 86, 0.1);
+  --accent: #d8644a;
+  --accent-soft: rgba(216, 100, 74, 0.13);
+  --shadow: rgba(42, 52, 48, 0.18);
+  --topic-bg: rgba(255, 255, 252, 0.96);
+  --topic-hover: #fff7ee;
+  --map-bg: #f3f1e9;
+  --topbar-bg: rgba(247, 245, 239, 0.88);
+}
+
+:root[data-theme="dark"] {
+  --paper: #131a19;
+  --paper-deep: #0d1211;
+  --panel: rgba(25, 34, 32, 0.9);
+  --panel-solid: #1b2523;
+  --ink: #f0eee5;
+  --ink-soft: #cad2cc;
+  --muted: #94a19a;
+  --line: rgba(232, 240, 232, 0.14);
+  --line-strong: rgba(232, 240, 232, 0.28);
+  --grid-minor: rgba(145, 187, 169, 0.045);
+  --grid-major: rgba(145, 187, 169, 0.08);
+  --accent: #f28c6d;
+  --accent-soft: rgba(242, 140, 109, 0.16);
+  --shadow: rgba(0, 0, 0, 0.42);
+  --topic-bg: rgba(29, 42, 39, 0.96);
+  --topic-hover: #263834;
+  --map-bg: #101716;
+  --topbar-bg: rgba(19, 26, 25, 0.9);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #131a19;
+    --paper-deep: #0d1211;
+    --panel: rgba(25, 34, 32, 0.9);
+    --panel-solid: #1b2523;
+    --ink: #f0eee5;
+    --ink-soft: #cad2cc;
+    --muted: #94a19a;
+    --line: rgba(232, 240, 232, 0.14);
+    --line-strong: rgba(232, 240, 232, 0.28);
+    --grid-minor: rgba(145, 187, 169, 0.045);
+    --grid-major: rgba(145, 187, 169, 0.08);
+    --accent: #f28c6d;
+    --accent-soft: rgba(242, 140, 109, 0.16);
+    --shadow: rgba(0, 0, 0, 0.42);
+    --topic-bg: rgba(29, 42, 39, 0.96);
+    --topic-hover: #263834;
+    --map-bg: #101716;
+    --topbar-bg: rgba(19, 26, 25, 0.9);
+  }
+}
+
+.route-page {
+  background:
+    radial-gradient(circle at 15% -20%, rgba(255, 255, 255, 0.8), transparent 38rem),
+    var(--paper);
+}
+
+.route-page .topbar {
+  min-height: 70px;
+  padding: 13px 24px;
+  border-bottom-color: rgba(32, 42, 40, 0.11);
+  box-shadow: 0 12px 28px -26px var(--shadow);
+}
+
+.route-page .brand-mark {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  border-color: var(--ink);
+  box-shadow: 3px 3px 0 var(--accent);
+}
+
+.route-page .brand-title {
+  font-size: 20px;
+  letter-spacing: 0.04em;
+}
+
+.route-canvas {
+  background-color: var(--map-bg);
+  background-image:
+    radial-gradient(ellipse at 48% 40%, rgba(255, 255, 255, 0.62), transparent 58%),
+    linear-gradient(var(--grid-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px),
+    linear-gradient(var(--grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px);
+  background-size: 100% 100%, 28px 28px, 28px 28px, 140px 140px, 140px 140px;
+}
+
+:root[data-theme="dark"] .route-canvas {
+  background-image:
+    radial-gradient(ellipse at 48% 40%, rgba(71, 116, 101, 0.15), transparent 58%),
+    linear-gradient(var(--grid-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px),
+    linear-gradient(var(--grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px);
+}
+
+.route-world {
+  isolation: isolate;
+}
+
+.route-edges {
+  z-index: 0;
+}
+
+.route-edge-halo {
+  fill: none;
+  stroke: rgba(94, 119, 108, 0.1);
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.75;
+  filter: blur(1px);
+  pointer-events: none;
+}
+
+.route-edge.is-dim + .route-edge-halo {
+  opacity: 0.02;
+}
+
+.route-edge.is-active + .route-edge-halo {
+  opacity: 0.34;
+  stroke: rgba(216, 100, 74, 0.3);
+}
+
+.route-edge {
+  stroke: rgba(71, 96, 86, 0.64);
+  stroke-width: 1.7;
+  opacity: 0.92;
+  stroke-dasharray: 1 0;
+}
+
+.route-edge.is-dim {
+  opacity: 0.12;
+}
+
+.route-edge.is-active {
+  stroke: var(--accent);
+  stroke-width: 2.8;
+  filter: drop-shadow(0 0 4px rgba(216, 100, 74, 0.35));
+}
+
+.route-edge-arrow {
+  fill: rgba(71, 96, 86, 0.8);
+}
+
+.route-edge-arrow--active {
+  fill: var(--accent);
+}
+
+.route-node {
+  z-index: 1;
+  gap: 6px;
+  padding: 12px 14px 11px 16px;
+  border: 1px solid rgba(32, 42, 40, 0.16);
+  border-left: 4px solid var(--node-accent);
+  border-radius: 14px;
+  background: var(--topic-bg);
+  box-shadow: 0 8px 20px -14px rgba(42, 52, 48, 0.42), 0 1px 0 rgba(255, 255, 255, 0.8) inset;
+  transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, opacity 0.18s ease, box-shadow 0.18s ease;
+}
+
+.route-node:hover,
+.route-node.is-hover {
+  transform: translateY(-3px);
+  border-color: var(--node-accent);
+  background: var(--topic-hover);
+  box-shadow: 0 16px 28px -16px rgba(42, 52, 48, 0.48), 0 0 0 4px rgba(var(--node-rgb), 0.08);
+}
+
+.route-node.is-active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft), 0 16px 30px -16px rgba(42, 52, 48, 0.48);
+}
+
+.route-node-top {
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+.route-node-title {
+  font-size: 15px;
+  line-height: 1.3;
+  letter-spacing: 0.015em;
+}
+
+.route-node-foot {
+  font-size: 10px;
+}
+
+.route-panel {
+  border-color: rgba(32, 42, 40, 0.13);
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: 0 18px 34px -24px var(--shadow), 0 1px 0 rgba(255, 255, 255, 0.72) inset;
+  backdrop-filter: blur(16px);
+}
+
+.route-hud--tl {
+  top: 20px;
+  left: 22px;
+  width: min(360px, calc(100% - 220px));
+}
+
+.route-hud--tr {
+  top: 20px;
+  right: 22px;
+  gap: 9px;
+}
+
+.route-rolebtn {
+  padding: 13px 38px 13px 15px;
+}
+
+.route-roleline strong {
+  font-size: 20px;
+}
+
+.route-panel--search {
+  padding: 10px 12px 11px;
+}
+
+.route-searchbox input {
+  height: 36px;
+  border-radius: 10px;
+  border-color: rgba(32, 42, 40, 0.14);
+  background: rgba(255, 255, 252, 0.74);
+}
+
+.route-filter {
+  border-radius: 999px;
+  padding: 4px 9px;
+}
+
+.route-action-btn {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--panel);
+  box-shadow: 0 12px 24px -18px var(--shadow);
+}
+
+.route-action-btn--accent {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fffaf5;
+  box-shadow: 0 12px 24px -14px rgba(216, 100, 74, 0.65);
+}
+
+.route-legend {
+  padding: 10px 12px;
+  border: 1px solid rgba(32, 42, 40, 0.12);
+  border-radius: 13px;
+  background: var(--panel);
+  box-shadow: 0 14px 28px -22px var(--shadow);
+  backdrop-filter: blur(14px);
+}
+
+.route-zoom {
+  overflow: hidden;
+  border: 1px solid rgba(32, 42, 40, 0.13);
+  border-radius: 999px;
+  background: var(--panel);
+  box-shadow: 0 14px 28px -22px var(--shadow);
+  backdrop-filter: blur(14px);
+}
+
+.route-zoom-btn {
+  width: 34px;
+  height: 34px;
+}
+
+.route-zoom-val {
+  min-width: 48px;
+  font-size: 10px;
+}
+
+.route-drawer {
+  width: min(430px, 38vw);
+  border-left-color: rgba(32, 42, 40, 0.12);
+  background: rgba(255, 255, 252, 0.94);
+  box-shadow: -20px 0 44px -30px var(--shadow);
+  backdrop-filter: blur(18px);
+}
+
+:root[data-theme="dark"] .route-drawer {
+  background: rgba(25, 34, 32, 0.96);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .route-drawer {
+    background: rgba(25, 34, 32, 0.96);
+  }
+}
+
+.route-drawer-content {
+  padding: 28px 26px 34px;
+}
+
+@media (max-width: 900px) {
+  .route-page .topbar {
+    padding: 11px 16px;
+  }
+
+  .route-hud--tl {
+    left: 14px;
+    width: min(330px, calc(100% - 160px));
+  }
+
+  .route-hud--tr {
+    top: 14px;
+    right: 14px;
+  }
+}
+
+@media (max-width: 760px) {
+  .route-canvas {
+    background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
+  }
+
+  .route-hud--tl {
+    top: 10px;
+    left: 10px;
+    width: calc(100% - 20px);
+  }
+
+  .route-hud--tr {
+    top: auto;
+    right: 10px;
+    bottom: 12px;
+  }
+
+  .route-panel,
+  .route-legend {
+    border-radius: 14px;
+  }
+
+  .route-drawer {
+    background: rgba(255, 255, 252, 0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-node {
+    transition: none;
+  }
+}
