@@ -373,7 +373,7 @@
       "docs": [
         "docs/02-MCU与体系结构/03-通用外设.md"
       ],
-      "desc": "了解 MCU 外设的共同概念；GPIO、定时器与 PWM、ADC 和 DMA 按项目并行学习。"
+      "desc": "按项目学习 GPIO、定时器（TIM）、PWM、ADC 采样和 DMA 数据传输。"
     },
     {
       "id": "gpio",
@@ -487,7 +487,7 @@
       "docs": [
         "docs/07-通信与物联网/01-总线协议.md"
       ],
-      "desc": "按项目选择 UART、I2C、SPI、CAN 等接口与总线，并了解 RS-485 电气接口、收发器和接线。"
+      "desc": "按项目选择 UART/USART、I²C（IIC）、SPI、CAN 等通信接口与总线，了解 RS-485 收发器和接线。"
     },
     {
       "id": "uart",
@@ -753,6 +753,63 @@
       "desc": "控制、滤波、规划、运动学与数据处理八大类算法全景。"
     },
     {
+      "id": "control-basics",
+      "label": "自动控制基础",
+      "cluster": "control",
+      "priority": "recommended",
+      "routes": [
+        "software",
+        "hardware",
+        "fullstack"
+      ],
+      "docs": [
+        "docs/05-控制与算法/08-自动控制基础.md"
+      ],
+      "desc": "从风扇调速理解反馈、阶跃响应、传递函数、相位裕度和采样延迟。"
+    },
+    {
+      "id": "digital-power",
+      "label": "数字电源控制",
+      "cluster": "control",
+      "priority": "recommended",
+      "routes": [
+        "software",
+        "fullstack"
+      ],
+      "docs": [
+        "docs/05-控制与算法/07-数字电源控制.md"
+      ],
+      "desc": "Buck 建模、双环 PI、同步采样与保护。"
+    },
+    {
+      "id": "grid-pll",
+      "label": "并网锁相环（PLL）",
+      "cluster": "control",
+      "priority": "optional",
+      "routes": [
+        "software",
+        "fullstack"
+      ],
+      "docs": [
+        "docs/05-控制与算法/07-数字电源控制.md"
+      ],
+      "desc": "三相电网同步、带宽与相位跳变仿真。"
+    },
+    {
+      "id": "power-topology",
+      "label": "电力电子拓扑",
+      "cluster": "electronics",
+      "priority": "recommended",
+      "routes": [
+        "hardware",
+        "fullstack"
+      ],
+      "docs": [
+        "docs/10-硬件电路与PCB/03-电源设计.md"
+      ],
+      "desc": "Buck、Boost、反激与正激的能量传递。"
+    },
+    {
       "id": "pid",
       "label": "PID 控制",
       "cluster": "control",
@@ -768,9 +825,24 @@
     },
     {
       "id": "filtering",
-      "label": "滤波与姿态解算",
+      "label": "基础滤波算法",
       "cluster": "control",
-      "priority": "recommended",
+      "priority": "required",
+      "routes": [
+        "software",
+        "hardware",
+        "fullstack"
+      ],
+      "docs": [
+        "docs/05-控制与算法/03-滤波与姿态解算.md"
+      ],
+      "desc": "滑动均值、中值和一阶低通滤波。比较毛刺抑制、噪声和响应延迟。"
+    },
+    {
+      "id": "attitude-fusion",
+      "label": "姿态解算与传感器融合",
+      "cluster": "control",
+      "priority": "optional",
       "routes": [
         "software",
         "fullstack"
@@ -778,7 +850,7 @@
       "docs": [
         "docs/05-控制与算法/03-滤波与姿态解算.md"
       ],
-      "desc": "滑动均值、低通、互补滤波、卡尔曼与 EKF。"
+      "desc": "互补滤波、卡尔曼滤波与扩展卡尔曼滤波（EKF）。"
     },
     {
       "id": "motion",
@@ -1353,7 +1425,6 @@
         "job-prep": 2,
         "learning-path": 1,
         "mcu-peripherals": 3,
-        "mcu-selection": 2,
         "measurement": 1,
         "memory-layout": 2,
         "pointers": 3,
@@ -1371,36 +1442,61 @@
         "testing": 2,
         "timers": 3,
         "uart": 3,
-        "wireless": 1
+        "wireless": 1,
+        "filtering": 2,
+        "control-basics": 2,
+        "pid": 2
       },
       "nodes": [
         "c-lang",
+        "mcu-peripherals",
+        "datasheet",
         "pointers",
-        "memory-layout",
         "git",
         "build-system",
-        "mcu-selection",
-        "cortex-m",
-        "mcu-peripherals",
+        "filtering",
         "interrupts",
+        "cortex-m",
+        "memory-layout",
         "interfaces",
         "rtos-basics",
         "code-architecture",
         "debugging",
         "testing",
-        "datasheet",
         "debugger",
         "project-ladder",
-        "job-prep"
+        "job-prep",
+        "control-basics",
+        "rtos-sync"
       ],
       "links": [
         {
           "from": "c-lang",
-          "to": "pointers"
+          "to": "mcu-peripherals"
         },
         {
-          "from": "pointers",
+          "from": "c-lang",
+          "to": "datasheet"
+        },
+        {
+          "from": "mcu-peripherals",
+          "to": "interfaces"
+        },
+        {
+          "from": "mcu-peripherals",
+          "to": "interrupts"
+        },
+        {
+          "from": "interrupts",
+          "to": "cortex-m"
+        },
+        {
+          "from": "cortex-m",
           "to": "memory-layout"
+        },
+        {
+          "from": "c-lang",
+          "to": "pointers"
         },
         {
           "from": "c-lang",
@@ -1409,26 +1505,6 @@
         {
           "from": "c-lang",
           "to": "code-architecture"
-        },
-        {
-          "from": "mcu-selection",
-          "to": "datasheet"
-        },
-        {
-          "from": "datasheet",
-          "to": "cortex-m"
-        },
-        {
-          "from": "cortex-m",
-          "to": "mcu-peripherals"
-        },
-        {
-          "from": "cortex-m",
-          "to": "interfaces"
-        },
-        {
-          "from": "cortex-m",
-          "to": "interrupts"
         },
         {
           "from": "debugger",
@@ -1459,12 +1535,24 @@
           "to": "rtos-basics"
         },
         {
-          "from": "memory-layout",
-          "to": "rtos-basics"
-        },
-        {
           "from": "git",
           "to": "project-ladder"
+        },
+        {
+          "from": "filtering",
+          "to": "testing"
+        },
+        {
+          "from": "mcu-peripherals",
+          "to": "filtering"
+        },
+        {
+          "from": "mcu-peripherals",
+          "to": "control-basics"
+        },
+        {
+          "from": "rtos-basics",
+          "to": "rtos-sync"
         }
       ],
       "positions": {},
@@ -1506,7 +1594,6 @@
         "job-prep": 2,
         "learning-path": 1,
         "mcu-peripherals": 3,
-        "mcu-selection": 2,
         "measurement": 3,
         "memory-layout": 3,
         "pointers": 3,
@@ -1528,18 +1615,20 @@
         "testing": 2,
         "timers": 2,
         "uart": 3,
-        "wireless": 1
+        "wireless": 1,
+        "filtering": 2,
+        "control-basics": 1
       },
       "nodes": [
         "c-lang",
-        "pointers",
-        "memory-layout",
-        "build-system",
-        "datasheet",
-        "mcu-selection",
-        "cortex-m",
         "mcu-peripherals",
+        "datasheet",
+        "pointers",
+        "build-system",
+        "filtering",
         "interrupts",
+        "cortex-m",
+        "memory-layout",
         "interfaces",
         "flash",
         "bootloader",
@@ -1549,44 +1638,49 @@
         "git",
         "testing",
         "project-ladder",
-        "job-prep"
+        "job-prep",
+        "control-basics"
       ],
       "links": [
+        {
+          "from": "c-lang",
+          "to": "mcu-peripherals"
+        },
+        {
+          "from": "c-lang",
+          "to": "datasheet"
+        },
+        {
+          "from": "mcu-peripherals",
+          "to": "interfaces"
+        },
+        {
+          "from": "mcu-peripherals",
+          "to": "interrupts"
+        },
+        {
+          "from": "interrupts",
+          "to": "cortex-m"
+        },
+        {
+          "from": "cortex-m",
+          "to": "memory-layout"
+        },
+        {
+          "from": "mcu-peripherals",
+          "to": "flash"
+        },
+        {
+          "from": "memory-layout",
+          "to": "bootloader"
+        },
         {
           "from": "c-lang",
           "to": "pointers"
         },
         {
-          "from": "pointers",
-          "to": "memory-layout"
-        },
-        {
           "from": "c-lang",
           "to": "build-system"
-        },
-        {
-          "from": "mcu-selection",
-          "to": "datasheet"
-        },
-        {
-          "from": "datasheet",
-          "to": "cortex-m"
-        },
-        {
-          "from": "cortex-m",
-          "to": "mcu-peripherals"
-        },
-        {
-          "from": "cortex-m",
-          "to": "interfaces"
-        },
-        {
-          "from": "cortex-m",
-          "to": "interrupts"
-        },
-        {
-          "from": "cortex-m",
-          "to": "flash"
         },
         {
           "from": "flash",
@@ -1615,6 +1709,18 @@
         {
           "from": "git",
           "to": "project-ladder"
+        },
+        {
+          "from": "filtering",
+          "to": "testing"
+        },
+        {
+          "from": "mcu-peripherals",
+          "to": "filtering"
+        },
+        {
+          "from": "mcu-peripherals",
+          "to": "control-basics"
         }
       ],
       "positions": {},
@@ -1624,7 +1730,7 @@
       "id": "motor-control",
       "label": "电机控制工程师",
       "group": "control-iot",
-      "summary": "软硬通吃：从电机原理、功率驱动、位置/电流检测到 PID、FOC 与闭环调试。",
+      "summary": "先用现成驱动模块做开环调速，记录占空比与转速。再接入反馈，学习 PID、磁场定向控制（FOC）与调试。",
       "weights": {
         "adc": 3,
         "advanced-algorithms": 2,
@@ -1645,7 +1751,7 @@
         "dma": 2,
         "docs-review": 1,
         "emc": 1,
-        "filtering": 2,
+        "filtering": 3,
         "flash": 1,
         "freertos": 2,
         "functional-safety": 1,
@@ -1659,13 +1765,12 @@
         "job-prep": 2,
         "learning-path": 1,
         "mcu-peripherals": 3,
-        "mcu-selection": 1,
         "measurement": 3,
         "memory-layout": 1,
         "modular-actuator": 2,
         "motion": 2,
         "motor-basics": 3,
-        "motor-control": 2,
+        "motor-control": 3,
         "motor-driver": 3,
         "pid": 3,
         "pointers": 2,
@@ -1686,7 +1791,8 @@
         "spi": 1,
         "testing": 2,
         "timers": 3,
-        "uart": 1
+        "uart": 1,
+        "control-basics": 3
       },
       "nodes": [
         "c-lang",
@@ -1708,7 +1814,9 @@
         "simulation",
         "project-ladder",
         "job-prep",
-        "interfaces"
+        "interfaces",
+        "control-basics",
+        "advanced-algorithms"
       ],
       "links": [
         {
@@ -1728,18 +1836,6 @@
           "to": "motor-driver"
         },
         {
-          "from": "motor-basics",
-          "to": "position-sensing"
-        },
-        {
-          "from": "motor-basics",
-          "to": "motor-control"
-        },
-        {
-          "from": "algorithms-overview",
-          "to": "pid"
-        },
-        {
           "from": "pid",
           "to": "motor-control"
         },
@@ -1750,10 +1846,6 @@
         {
           "from": "algorithms-overview",
           "to": "filtering"
-        },
-        {
-          "from": "mcu-peripherals",
-          "to": "motor-control"
         },
         {
           "from": "measurement",
@@ -1792,10 +1884,6 @@
           "to": "motor-control"
         },
         {
-          "from": "motion",
-          "to": "motor-control"
-        },
-        {
           "from": "c-lang",
           "to": "mcu-peripherals"
         },
@@ -1806,6 +1894,153 @@
         {
           "from": "c-lang",
           "to": "algorithms-overview"
+        },
+        {
+          "from": "control-basics",
+          "to": "pid"
+        },
+        {
+          "from": "motor-control",
+          "to": "debugging"
+        },
+        {
+          "from": "position-sensing",
+          "to": "filtering"
+        },
+        {
+          "from": "motor-control",
+          "to": "advanced-algorithms"
+        },
+        {
+          "from": "mcu-peripherals",
+          "to": "filtering"
+        },
+        {
+          "from": "mcu-peripherals",
+          "to": "motor-control"
+        },
+        {
+          "from": "mcu-peripherals",
+          "to": "motor-driver"
+        },
+        {
+          "from": "motor-driver",
+          "to": "position-sensing"
+        },
+        {
+          "from": "position-sensing",
+          "to": "control-basics"
+        },
+        {
+          "from": "motor-control",
+          "to": "testing"
+        }
+      ],
+      "positions": {},
+      "customTopics": []
+    },
+    {
+      "id": "digital-power",
+      "label": "数字电源软件工程师",
+      "group": "control-iot",
+      "summary": "先在仿真中固定 Buck 占空比，观察负载变化。再设计电流环与电压环，验证同步采样和保护。并网方向选学锁相环。",
+      "weights": {
+        "c-lang": 3,
+        "mcu-peripherals": 3,
+        "timers": 3,
+        "adc": 3,
+        "filtering": 3,
+        "circuit-basics": 3,
+        "power-topology": 3,
+        "simulation": 3,
+        "control-basics": 3,
+        "pid": 3,
+        "digital-power": 3,
+        "testing": 3,
+        "project-ladder": 3,
+        "grid-pll": 1,
+        "interrupts": 3,
+        "measurement": 3,
+        "debugging": 3,
+        "datasheet": 3,
+        "power-design": 2,
+        "functional-safety": 2,
+        "verilog": 1,
+        "fpga-ip": 1,
+        "job-prep": 2
+      },
+      "nodes": [
+        "c-lang",
+        "mcu-peripherals",
+        "filtering",
+        "circuit-basics",
+        "power-topology",
+        "simulation",
+        "control-basics",
+        "pid",
+        "digital-power",
+        "testing",
+        "project-ladder",
+        "grid-pll",
+        "datasheet",
+        "measurement"
+      ],
+      "links": [
+        {
+          "from": "power-topology",
+          "to": "simulation"
+        },
+        {
+          "from": "control-basics",
+          "to": "pid"
+        },
+        {
+          "from": "pid",
+          "to": "digital-power"
+        },
+        {
+          "from": "c-lang",
+          "to": "mcu-peripherals"
+        },
+        {
+          "from": "filtering",
+          "to": "digital-power"
+        },
+        {
+          "from": "digital-power",
+          "to": "testing"
+        },
+        {
+          "from": "testing",
+          "to": "project-ladder"
+        },
+        {
+          "from": "digital-power",
+          "to": "grid-pll"
+        },
+        {
+          "from": "circuit-basics",
+          "to": "datasheet"
+        },
+        {
+          "from": "datasheet",
+          "to": "power-topology"
+        },
+        {
+          "from": "mcu-peripherals",
+          "to": "digital-power"
+        },
+        {
+          "from": "mcu-peripherals",
+          "to": "filtering"
+        },
+        {
+          "from": "measurement",
+          "to": "testing"
+        },
+        {
+          "from": "simulation",
+          "to": "control-basics"
         }
       ],
       "positions": {},
@@ -1815,9 +2050,9 @@
       "id": "iot",
       "label": "通信与物联网工程师",
       "group": "control-iot",
-      "summary": "让设备通过有线/无线连上云：串口与总线、TCP/IP、MQTT、低功耗、安全与 OTA。",
+      "summary": "先用本地服务接收设备上报的第一条 MQTT 消息，再学习协议栈和安全配置。接入公网前验证认证与加密。",
       "weights": {
-        "adc": 1,
+        "adc": 2,
         "bootloader": 2,
         "build-system": 2,
         "c-lang": 3,
@@ -1850,7 +2085,6 @@
         "linux-app": 1,
         "linux-env": 1,
         "mcu-peripherals": 2,
-        "mcu-selection": 1,
         "measurement": 1,
         "memory-layout": 1,
         "mqtt": 3,
@@ -1874,12 +2108,15 @@
         "testing": 2,
         "timers": 1,
         "uart": 3,
-        "wireless": 3
+        "wireless": 3,
+        "filtering": 2,
+        "control-basics": 1
       },
       "nodes": [
         "c-lang",
         "pointers",
         "mcu-peripherals",
+        "filtering",
         "interrupts",
         "interfaces",
         "tcpip",
@@ -1895,7 +2132,9 @@
         "code-architecture",
         "project-ladder",
         "job-prep",
-        "rtos-basics"
+        "rtos-basics",
+        "control-basics",
+        "rtos-sync"
       ],
       "links": [
         {
@@ -1915,16 +2154,8 @@
           "to": "mcu-peripherals"
         },
         {
-          "from": "interfaces",
-          "to": "protocol-stack"
-        },
-        {
           "from": "tcpip",
           "to": "mqtt"
-        },
-        {
-          "from": "data-processing",
-          "to": "protocol-stack"
         },
         {
           "from": "debugging",
@@ -1947,10 +2178,6 @@
           "to": "tcpip"
         },
         {
-          "from": "c-lang",
-          "to": "interrupts"
-        },
-        {
           "from": "git",
           "to": "project-ladder"
         },
@@ -1959,20 +2186,56 @@
           "to": "wireless"
         },
         {
-          "from": "data-processing",
-          "to": "tcpip"
-        },
-        {
-          "from": "security",
-          "to": "project-ladder"
-        },
-        {
           "from": "interrupts",
           "to": "rtos-basics"
         },
         {
           "from": "rtos-basics",
           "to": "project-ladder"
+        },
+        {
+          "from": "filtering",
+          "to": "data-processing"
+        },
+        {
+          "from": "rtos-basics",
+          "to": "rtos-sync"
+        },
+        {
+          "from": "mcu-peripherals",
+          "to": "filtering"
+        },
+        {
+          "from": "mcu-peripherals",
+          "to": "control-basics"
+        },
+        {
+          "from": "interfaces",
+          "to": "wireless"
+        },
+        {
+          "from": "mqtt",
+          "to": "protocol-stack"
+        },
+        {
+          "from": "mqtt",
+          "to": "security"
+        },
+        {
+          "from": "mqtt",
+          "to": "project-ladder"
+        },
+        {
+          "from": "mqtt",
+          "to": "testing"
+        },
+        {
+          "from": "mqtt",
+          "to": "debugging"
+        },
+        {
+          "from": "mcu-peripherals",
+          "to": "interrupts"
         }
       ],
       "positions": {},
@@ -1982,7 +2245,7 @@
       "id": "linux-app",
       "label": "嵌入式 Linux 应用工程师",
       "group": "linux-fpga",
-      "summary": "在 Linux 单板或主控上写应用：系统编程、进程线程、Socket、交叉编译与服务部署。",
+      "summary": "先在 Linux 环境编译一个读写文件的 C 程序，再学习进程、内存和系统原理。按项目选学移植与实时性。",
       "weights": {
         "bootloader": 1,
         "build-system": 3,
@@ -2029,7 +2292,9 @@
         "tcpip": 3,
         "testing": 2,
         "uart": 2,
-        "wireless": 2
+        "wireless": 2,
+        "filtering": 1,
+        "control-basics": 1
       },
       "nodes": [
         "c-lang",
@@ -2040,6 +2305,7 @@
         "build-system",
         "linux-env",
         "linux-app",
+        "filtering",
         "linux-port",
         "linux-realtime",
         "tcpip",
@@ -2049,16 +2315,13 @@
         "code-architecture",
         "security",
         "project-ladder",
-        "job-prep"
+        "job-prep",
+        "control-basics"
       ],
       "links": [
         {
           "from": "c-lang",
           "to": "pointers"
-        },
-        {
-          "from": "pointers",
-          "to": "memory-layout"
         },
         {
           "from": "c-lang",
@@ -2073,20 +2336,12 @@
           "to": "code-architecture"
         },
         {
-          "from": "computer-org",
-          "to": "linux-env"
-        },
-        {
           "from": "linux-env",
           "to": "linux-app"
         },
         {
           "from": "linux-app",
           "to": "linux-realtime"
-        },
-        {
-          "from": "linux-env",
-          "to": "linux-port"
         },
         {
           "from": "linux-app",
@@ -2113,8 +2368,44 @@
           "to": "project-ladder"
         },
         {
+          "from": "linux-app",
+          "to": "filtering"
+        },
+        {
           "from": "c-lang",
+          "to": "linux-app"
+        },
+        {
+          "from": "linux-app",
           "to": "computer-org"
+        },
+        {
+          "from": "computer-org",
+          "to": "memory-layout"
+        },
+        {
+          "from": "linux-app",
+          "to": "linux-port"
+        },
+        {
+          "from": "linux-app",
+          "to": "control-basics"
+        },
+        {
+          "from": "linux-app",
+          "to": "testing"
+        },
+        {
+          "from": "linux-app",
+          "to": "project-ladder"
+        },
+        {
+          "from": "tcpip",
+          "to": "security"
+        },
+        {
+          "from": "linux-app",
+          "to": "debugging"
         }
       ],
       "positions": {},
@@ -2124,7 +2415,7 @@
       "id": "linux-driver",
       "label": "嵌入式 Linux 驱动 / 内核工程师",
       "group": "linux-fpga",
-      "summary": "写内核模块、适配设备树与硬件总线，理解启动链、移植构建和内核调试。",
+      "summary": "先在现成 Linux 环境运行用户程序，编译并加载简单驱动。再深入内核机制、启动链、系统移植和实时性。",
       "weights": {
         "adc": 2,
         "bootloader": 2,
@@ -2179,7 +2470,9 @@
         "testing": 2,
         "timers": 2,
         "uart": 2,
-        "wireless": 1
+        "wireless": 1,
+        "filtering": 1,
+        "control-basics": 1
       },
       "nodes": [
         "c-lang",
@@ -2192,6 +2485,7 @@
         "linux-kernel-context",
         "interfaces",
         "linux-driver",
+        "filtering",
         "linux-port",
         "linux-realtime",
         "debugging",
@@ -2202,7 +2496,8 @@
         "project-ladder",
         "job-prep",
         "mcu-peripherals",
-        "bootloader"
+        "bootloader",
+        "control-basics"
       ],
       "links": [
         {
@@ -2210,16 +2505,8 @@
           "to": "pointers"
         },
         {
-          "from": "pointers",
-          "to": "memory-layout"
-        },
-        {
           "from": "c-lang",
           "to": "build-system"
-        },
-        {
-          "from": "computer-org",
-          "to": "linux-env"
         },
         {
           "from": "linux-env",
@@ -2228,22 +2515,6 @@
         {
           "from": "linux-app",
           "to": "linux-driver"
-        },
-        {
-          "from": "linux-env",
-          "to": "linux-kernel-context"
-        },
-        {
-          "from": "linux-kernel-context",
-          "to": "linux-driver"
-        },
-        {
-          "from": "linux-env",
-          "to": "linux-port"
-        },
-        {
-          "from": "linux-env",
-          "to": "linux-realtime"
         },
         {
           "from": "debugger",
@@ -2275,27 +2546,59 @@
         },
         {
           "from": "c-lang",
-          "to": "computer-org"
-        },
-        {
-          "from": "c-lang",
           "to": "interfaces"
         },
         {
-          "from": "interfaces",
-          "to": "linux-env"
+          "from": "linux-driver",
+          "to": "filtering"
+        },
+        {
+          "from": "c-lang",
+          "to": "linux-app"
         },
         {
           "from": "build-system",
-          "to": "linux-env"
+          "to": "linux-driver"
         },
         {
-          "from": "linux-env",
+          "from": "linux-driver",
+          "to": "linux-kernel-context"
+        },
+        {
+          "from": "linux-driver",
           "to": "bootloader"
         },
         {
           "from": "bootloader",
-          "to": "linux-driver"
+          "to": "linux-port"
+        },
+        {
+          "from": "linux-driver",
+          "to": "linux-realtime"
+        },
+        {
+          "from": "linux-app",
+          "to": "computer-org"
+        },
+        {
+          "from": "computer-org",
+          "to": "memory-layout"
+        },
+        {
+          "from": "linux-driver",
+          "to": "testing"
+        },
+        {
+          "from": "linux-driver",
+          "to": "control-basics"
+        },
+        {
+          "from": "linux-driver",
+          "to": "project-ladder"
+        },
+        {
+          "from": "linux-driver",
+          "to": "debugging"
         }
       ],
       "positions": {},
@@ -2359,12 +2662,15 @@
         "timing": 3,
         "uart": 2,
         "verilog": 3,
-        "wireless": 1
+        "wireless": 1,
+        "filtering": 2,
+        "control-basics": 2
       },
       "nodes": [
         "c-lang",
         "circuit-basics",
         "verilog",
+        "filtering",
         "timing",
         "fpga-ip",
         "fpga-simulation",
@@ -2375,7 +2681,8 @@
         "datasheet",
         "git",
         "project-ladder",
-        "job-prep"
+        "job-prep",
+        "control-basics"
       ],
       "links": [
         {
@@ -2425,6 +2732,18 @@
         {
           "from": "c-lang",
           "to": "interfaces"
+        },
+        {
+          "from": "verilog",
+          "to": "filtering"
+        },
+        {
+          "from": "filtering",
+          "to": "fpga-simulation"
+        },
+        {
+          "from": "verilog",
+          "to": "control-basics"
         }
       ],
       "positions": {},
@@ -2470,7 +2789,6 @@
         "linux-port": 1,
         "linux-realtime": 1,
         "mcu-peripherals": 2,
-        "mcu-selection": 2,
         "measurement": 2,
         "memory-layout": 2,
         "motor-basics": 1,
@@ -2499,16 +2817,19 @@
         "testing": 3,
         "timers": 2,
         "uart": 2,
-        "wireless": 1
+        "wireless": 1,
+        "filtering": 2,
+        "control-basics": 2
       },
       "nodes": [
         "c-lang",
+        "mcu-peripherals",
+        "datasheet",
         "pointers",
         "computer-org",
-        "mcu-selection",
-        "cortex-m",
-        "mcu-peripherals",
+        "filtering",
         "interrupts",
+        "cortex-m",
         "interfaces",
         "rtos-basics",
         "protocol-stack",
@@ -2521,9 +2842,39 @@
         "build-system",
         "code-architecture",
         "project-ladder",
-        "job-prep"
+        "job-prep",
+        "control-basics",
+        "rtos-sync"
       ],
       "links": [
+        {
+          "from": "c-lang",
+          "to": "mcu-peripherals"
+        },
+        {
+          "from": "c-lang",
+          "to": "datasheet"
+        },
+        {
+          "from": "mcu-peripherals",
+          "to": "interfaces"
+        },
+        {
+          "from": "mcu-peripherals",
+          "to": "interrupts"
+        },
+        {
+          "from": "interrupts",
+          "to": "cortex-m"
+        },
+        {
+          "from": "cortex-m",
+          "to": "bootloader"
+        },
+        {
+          "from": "computer-org",
+          "to": "cortex-m"
+        },
         {
           "from": "c-lang",
           "to": "pointers"
@@ -2535,14 +2886,6 @@
         {
           "from": "c-lang",
           "to": "code-architecture"
-        },
-        {
-          "from": "computer-org",
-          "to": "cortex-m"
-        },
-        {
-          "from": "interfaces",
-          "to": "protocol-stack"
         },
         {
           "from": "requirements",
@@ -2573,10 +2916,6 @@
           "to": "project-ladder"
         },
         {
-          "from": "cortex-m",
-          "to": "mcu-selection"
-        },
-        {
           "from": "interrupts",
           "to": "rtos-basics"
         },
@@ -2589,20 +2928,24 @@
           "to": "rtos-basics"
         },
         {
-          "from": "mcu-selection",
-          "to": "mcu-peripherals"
+          "from": "filtering",
+          "to": "testing"
         },
         {
-          "from": "mcu-selection",
-          "to": "interrupts"
+          "from": "rtos-basics",
+          "to": "rtos-sync"
         },
         {
-          "from": "mcu-selection",
-          "to": "interfaces"
+          "from": "mcu-peripherals",
+          "to": "filtering"
         },
         {
-          "from": "mcu-selection",
-          "to": "bootloader"
+          "from": "mcu-peripherals",
+          "to": "control-basics"
+        },
+        {
+          "from": "interfaces",
+          "to": "protocol-stack"
         }
       ],
       "positions": {},
@@ -2612,7 +2955,7 @@
       "id": "hardware",
       "label": "嵌入式硬件工程师",
       "group": "hardware",
-      "summary": "画原理图和 PCB、选型、焊接、上电调试与量产交付，同时能和软件工程师对话。",
+      "summary": "先画一块低压小板，完成焊接、上电检查和测量。样板调通后，再做电磁兼容验证和量产准备。",
       "weights": {
         "adc": 2,
         "bootloader": 1,
@@ -2644,7 +2987,6 @@
         "learning-path": 1,
         "linux-driver": 1,
         "mcu-peripherals": 2,
-        "mcu-selection": 1,
         "measurement": 3,
         "memory-layout": 1,
         "motor-basics": 1,
@@ -2675,12 +3017,15 @@
         "timing": 1,
         "uart": 2,
         "verilog": 1,
-        "wireless": 1
+        "wireless": 1,
+        "filtering": 1,
+        "control-basics": 2
       },
       "nodes": [
         "circuit-basics",
         "datasheet",
         "measurement",
+        "filtering",
         "schematic-pcb",
         "soldering",
         "simulation",
@@ -2693,7 +3038,8 @@
         "requirements",
         "docs-review",
         "project-ladder",
-        "job-prep"
+        "job-prep",
+        "control-basics"
       ],
       "links": [
         {
@@ -2725,10 +3071,6 @@
           "to": "schematic-pcb"
         },
         {
-          "from": "schematic-pcb",
-          "to": "emc"
-        },
-        {
           "from": "circuit-basics",
           "to": "power-design"
         },
@@ -2741,10 +3083,6 @@
           "to": "schematic-pcb"
         },
         {
-          "from": "schematic-pcb",
-          "to": "production"
-        },
-        {
           "from": "docs-review",
           "to": "production"
         },
@@ -2753,12 +3091,32 @@
           "to": "interfaces"
         },
         {
-          "from": "soldering",
-          "to": "project-ladder"
+          "from": "measurement",
+          "to": "filtering"
         },
         {
-          "from": "production",
+          "from": "circuit-basics",
+          "to": "control-basics"
+        },
+        {
+          "from": "schematic-pcb",
           "to": "soldering"
+        },
+        {
+          "from": "soldering",
+          "to": "debugging"
+        },
+        {
+          "from": "debugging",
+          "to": "emc"
+        },
+        {
+          "from": "emc",
+          "to": "production"
+        },
+        {
+          "from": "debugging",
+          "to": "docs-review"
         }
       ],
       "positions": {},
@@ -2766,9 +3124,9 @@
     },
     {
       "id": "power",
-      "label": "电源工程师",
+      "label": "电源硬件工程师",
       "group": "hardware",
-      "summary": "设计 LDO / Buck / Boost 等供电方案：拓扑、器件、效率、纹波、热与环路稳定性。",
+      "summary": "先用低压稳压器做供电仿真，观察输出与负载变化。再学开关拓扑、反馈补偿与稳定性，最后验证样板。",
       "weights": {
         "adc": 2,
         "c-lang": 1,
@@ -2804,12 +3162,17 @@
         "spi": 1,
         "testing": 1,
         "timers": 1,
-        "uart": 1
+        "uart": 1,
+        "power-topology": 3,
+        "control-basics": 3,
+        "digital-power": 1,
+        "filtering": 1
       },
       "nodes": [
         "circuit-basics",
         "datasheet",
         "measurement",
+        "filtering",
         "schematic-pcb",
         "soldering",
         "simulation",
@@ -2821,35 +3184,57 @@
         "docs-review",
         "functional-safety",
         "project-ladder",
-        "job-prep"
+        "job-prep",
+        "power-topology",
+        "control-basics"
       ],
       "links": [
         {
           "from": "circuit-basics",
+          "to": "power-topology"
+        },
+        {
+          "from": "circuit-basics",
           "to": "datasheet"
-        },
-        {
-          "from": "datasheet",
-          "to": "power-design"
-        },
-        {
-          "from": "circuit-basics",
-          "to": "simulation"
-        },
-        {
-          "from": "circuit-basics",
-          "to": "schematic-pcb"
-        },
-        {
-          "from": "schematic-pcb",
-          "to": "production"
         },
         {
           "from": "circuit-basics",
           "to": "measurement"
         },
         {
+          "from": "requirements",
+          "to": "functional-safety"
+        },
+        {
+          "from": "requirements",
+          "to": "power-design"
+        },
+        {
+          "from": "datasheet",
+          "to": "power-design"
+        },
+        {
+          "from": "power-design",
+          "to": "schematic-pcb"
+        },
+        {
+          "from": "schematic-pcb",
+          "to": "soldering"
+        },
+        {
+          "from": "schematic-pcb",
+          "to": "emc"
+        },
+        {
           "from": "measurement",
+          "to": "debugging"
+        },
+        {
+          "from": "soldering",
+          "to": "debugging"
+        },
+        {
+          "from": "simulation",
           "to": "debugging"
         },
         {
@@ -2857,36 +3242,48 @@
           "to": "project-ladder"
         },
         {
-          "from": "project-ladder",
-          "to": "job-prep"
-        },
-        {
-          "from": "requirements",
-          "to": "power-design"
-        },
-        {
-          "from": "power-design",
-          "to": "emc"
+          "from": "emc",
+          "to": "production"
         },
         {
           "from": "docs-review",
           "to": "production"
         },
         {
-          "from": "soldering",
-          "to": "project-ladder"
-        },
-        {
-          "from": "requirements",
-          "to": "functional-safety"
-        },
-        {
-          "from": "production",
-          "to": "soldering"
-        },
-        {
           "from": "functional-safety",
-          "to": "project-ladder"
+          "to": "production"
+        },
+        {
+          "from": "debugging",
+          "to": "production"
+        },
+        {
+          "from": "project-ladder",
+          "to": "job-prep"
+        },
+        {
+          "from": "measurement",
+          "to": "filtering"
+        },
+        {
+          "from": "power-design",
+          "to": "power-topology"
+        },
+        {
+          "from": "power-topology",
+          "to": "simulation"
+        },
+        {
+          "from": "simulation",
+          "to": "control-basics"
+        },
+        {
+          "from": "control-basics",
+          "to": "production"
+        },
+        {
+          "from": "debugging",
+          "to": "functional-safety"
         }
       ],
       "positions": {},
@@ -2896,7 +3293,7 @@
       "id": "hw-test",
       "label": "硬件测试 / 验证工程师",
       "group": "hardware",
-      "summary": "用仪器和测试方案验证硬件指标：信号、纹波、EMC、环境与可靠性，并输出可复现报告。",
+      "summary": "先用万用表测低压电源，记录测试条件、读数和误差。能复现实验后，再学习可靠性与功能安全验证。",
       "weights": {
         "adc": 1,
         "bootloader": 1,
@@ -2930,7 +3327,6 @@
         "linux-app": 1,
         "linux-driver": 1,
         "linux-env": 1,
-        "mcu-selection": 1,
         "measurement": 3,
         "memory-layout": 1,
         "motor-basics": 1,
@@ -2962,7 +3358,9 @@
         "timing": 1,
         "uart": 2,
         "verilog": 1,
-        "wireless": 1
+        "wireless": 1,
+        "filtering": 2,
+        "control-basics": 2
       },
       "nodes": [
         "circuit-basics",
@@ -2976,6 +3374,7 @@
         "debugging",
         "testing",
         "data-processing",
+        "filtering",
         "host-tool",
         "interfaces",
         "requirements",
@@ -2983,7 +3382,8 @@
         "functional-safety",
         "production",
         "project-ladder",
-        "job-prep"
+        "job-prep",
+        "control-basics"
       ],
       "links": [
         {
@@ -3045,6 +3445,42 @@
         {
           "from": "measurement",
           "to": "debugging"
+        },
+        {
+          "from": "data-processing",
+          "to": "filtering"
+        },
+        {
+          "from": "filtering",
+          "to": "project-ladder"
+        },
+        {
+          "from": "measurement",
+          "to": "control-basics"
+        },
+        {
+          "from": "schematic-pcb",
+          "to": "soldering"
+        },
+        {
+          "from": "soldering",
+          "to": "debugging"
+        },
+        {
+          "from": "interfaces",
+          "to": "host-tool"
+        },
+        {
+          "from": "testing",
+          "to": "functional-safety"
+        },
+        {
+          "from": "functional-safety",
+          "to": "production"
+        },
+        {
+          "from": "testing",
+          "to": "docs-review"
         }
       ],
       "positions": {},
@@ -3054,7 +3490,7 @@
       "id": "robotics",
       "label": "机器人 / 无人机整机工程师",
       "group": "system",
-      "summary": "小团队里横跨电控、算法与硬件：纵向有一项能做项目，横向能理解软硬交界并做方案取舍。",
+      "summary": "先用单片机驱动模块化执行器，完成单轴往返运动。再深入电机控制和传感器融合，按需求扩展 Linux 与实时控制。",
       "weights": {
         "adc": 3,
         "advanced-algorithms": 1,
@@ -3075,7 +3511,7 @@
         "dma": 2,
         "docs-review": 2,
         "emc": 1,
-        "filtering": 2,
+        "filtering": 3,
         "flash": 2,
         "fpga-ip": 1,
         "freertos": 2,
@@ -3130,7 +3566,11 @@
         "timing": 1,
         "uart": 3,
         "verilog": 1,
-        "wireless": 2
+        "wireless": 2,
+        "attitude-fusion": 2,
+        "control-basics": 3,
+        "canopen": 2,
+        "ethercat": 2
       },
       "nodes": [
         "c-lang",
@@ -3146,6 +3586,7 @@
         "algorithms-overview",
         "pid",
         "filtering",
+        "attitude-fusion",
         "motor-control",
         "modular-actuator",
         "rtos-basics",
@@ -3158,7 +3599,9 @@
         "project-ladder",
         "job-prep",
         "linux-app",
-        "linux-realtime"
+        "linux-realtime",
+        "control-basics",
+        "rtos-sync"
       ],
       "links": [
         {
@@ -3190,16 +3633,8 @@
           "to": "motor-control"
         },
         {
-          "from": "algorithms-overview",
-          "to": "pid"
-        },
-        {
           "from": "pid",
           "to": "motor-control"
-        },
-        {
-          "from": "motor-control",
-          "to": "modular-actuator"
         },
         {
           "from": "modular-actuator",
@@ -3220,14 +3655,6 @@
         {
           "from": "c-lang",
           "to": "mcu-peripherals"
-        },
-        {
-          "from": "c-lang",
-          "to": "interfaces"
-        },
-        {
-          "from": "c-lang",
-          "to": "interrupts"
         },
         {
           "from": "measurement",
@@ -3258,16 +3685,68 @@
           "to": "rtos-basics"
         },
         {
-          "from": "rtos-basics",
-          "to": "project-ladder"
-        },
-        {
           "from": "linux-app",
           "to": "linux-realtime"
         },
         {
-          "from": "linux-realtime",
-          "to": "project-ladder"
+          "from": "position-sensing",
+          "to": "filtering"
+        },
+        {
+          "from": "filtering",
+          "to": "motor-control"
+        },
+        {
+          "from": "filtering",
+          "to": "attitude-fusion"
+        },
+        {
+          "from": "algorithms-overview",
+          "to": "control-basics"
+        },
+        {
+          "from": "control-basics",
+          "to": "pid"
+        },
+        {
+          "from": "rtos-basics",
+          "to": "rtos-sync"
+        },
+        {
+          "from": "mcu-peripherals",
+          "to": "filtering"
+        },
+        {
+          "from": "mcu-peripherals",
+          "to": "motor-control"
+        },
+        {
+          "from": "mcu-peripherals",
+          "to": "interfaces"
+        },
+        {
+          "from": "mcu-peripherals",
+          "to": "interrupts"
+        },
+        {
+          "from": "interfaces",
+          "to": "modular-actuator"
+        },
+        {
+          "from": "modular-actuator",
+          "to": "linux-app"
+        },
+        {
+          "from": "modular-actuator",
+          "to": "motor-control"
+        },
+        {
+          "from": "modular-actuator",
+          "to": "testing"
+        },
+        {
+          "from": "mcu-peripherals",
+          "to": "data-processing"
         }
       ],
       "positions": {},
@@ -3276,6 +3755,91 @@
   ],
   "starter": null,
   "edges": [
+    {
+      "from": "control-basics",
+      "to": "algorithms-overview",
+      "type": "related"
+    },
+    {
+      "from": "control-basics",
+      "to": "power-design",
+      "type": "related"
+    },
+    {
+      "from": "control-basics",
+      "to": "filtering",
+      "type": "related"
+    },
+    {
+      "from": "control-basics",
+      "to": "linux-realtime",
+      "type": "related"
+    },
+    {
+      "from": "control-basics",
+      "to": "simulation",
+      "type": "related"
+    },
+    {
+      "from": "filtering",
+      "to": "attitude-fusion",
+      "type": "prereq"
+    },
+    {
+      "from": "circuit-basics",
+      "to": "power-topology",
+      "type": "prereq"
+    },
+    {
+      "from": "power-topology",
+      "to": "power-design",
+      "type": "prereq"
+    },
+    {
+      "from": "control-basics",
+      "to": "pid",
+      "type": "prereq"
+    },
+    {
+      "from": "pid",
+      "to": "digital-power",
+      "type": "prereq"
+    },
+    {
+      "from": "power-topology",
+      "to": "digital-power",
+      "type": "prereq"
+    },
+    {
+      "from": "adc",
+      "to": "digital-power",
+      "type": "prereq"
+    },
+    {
+      "from": "timers",
+      "to": "digital-power",
+      "type": "prereq"
+    },
+    {
+      "from": "filtering",
+      "to": "digital-power",
+      "type": "prereq"
+    },
+    {
+      "from": "simulation",
+      "to": "digital-power",
+      "type": "prereq"
+    },
+    {
+      "from": "pid",
+      "to": "grid-pll",
+      "type": "prereq"
+    },
+    {
+      "from": "digital-power",
+      "to": "grid-pll",
+      "type": "related"
+    },
     {
       "from": "role-map",
       "to": "learning-path",

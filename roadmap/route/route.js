@@ -1408,7 +1408,6 @@
     weightFilters: $('weightFilters'),
     filterHint: $('filterHint'),
     overviewBtn: $('overviewBtn'),
-    editBtn: $('editBtn'),
     drawer: $('drawer'),
     drawerBackdrop: $('drawerBackdrop'),
     drawerContent: $('drawerContent'),
@@ -1525,7 +1524,7 @@
     if (!layout.nodes.length) {
       els.edgeGroup.innerHTML = '';
       els.nodesLayer.innerHTML =
-        '<div class="route-empty">这条路线还没有技术点。<br>点击右上角「编辑路线」添加节点与父子关系。</div>';
+        '<div class="route-empty">这条路线还没有技术点，请切换到其他路线。</div>';
       return;
     }
 
@@ -1618,7 +1617,7 @@
       '</div>'
     );
     if (!layout.nodes.length) {
-      parts.push('<p class="tl-empty">这条路线还没有技术点。点击「编辑路线」添加节点与父子关系。</p>');
+      parts.push('<p class="tl-empty">这条路线还没有技术点，请切换到其他路线。</p>');
       els.timeline.innerHTML = parts.join('');
       return;
     }
@@ -1695,7 +1694,6 @@
     els.draftToggle.hidden = !hasLocalDraft;
     els.draftToggle.textContent = state.showDraft ? '查看默认路线' : '查看本机草稿';
     els.draftToggle.setAttribute('aria-pressed', String(hasLocalDraft && state.showDraft));
-    els.editBtn.textContent = hasLocalDraft ? '编辑本机草稿' : '编辑路线';
     els.roleBtn.setAttribute(
       'aria-label',
       '当前路线：' + track.label + '，' + countUniqueTopics(track) + ' 项技术点，点击切换路线'
@@ -2031,7 +2029,7 @@
           '<p class="rd-treecard-label">相关拓展</p>' +
           '<h3 class="rd-treecard-title">未排入当前学习路线</h3>' +
           '<p class="rd-treecard-note">该技术点按岗位权重列为「' + esc(weightLabel(weight)) +
-          '」参考，目前不在路线节点中；可在「编辑路线」中把它加入路线。</p>' +
+          '」参考，目前不在路线节点中。</p>' +
         '</section>'
       );
     }
@@ -2039,7 +2037,7 @@
       '<section class="rd-treecard rd-treecard--extra" style="--node-color:#6a766f;--node-rgb:106,118,111">' +
         '<p class="rd-treecard-label">未列入路线</p>' +
         '<h3 class="rd-treecard-title">当前路线未重点关注</h3>' +
-        '<p class="rd-treecard-note">该技术点在当前岗位权重为非重点；可在下方切换其他岗位对比，或在「编辑路线」中手动加入。</p>' +
+        '<p class="rd-treecard-note">当前岗位不重点考察该技术点，可在下方切换其他岗位对比。</p>' +
       '</section>'
     );
   }
@@ -2203,7 +2201,7 @@
           })
           .join('') +
         '</div>' +
-        '<p class="rd-note">岗位权重高于「非重点」但暂未排入路线的技术点；可在「编辑路线」中把它们加入路线。</p>' +
+        '<p class="rd-note">这些技术点与当前岗位有关，可按需拓展学习。</p>' +
       '</section>'
       : '';
     els.drawerContent.innerHTML =
@@ -2629,7 +2627,6 @@
       }
     });
 
-    els.editBtn.addEventListener('click', openEditor);
     els.draftToggle.addEventListener('click', function () {
       if (!hasDraft(state.roleId)) return;
       state.showDraft = !state.showDraft;
