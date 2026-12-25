@@ -1122,6 +1122,78 @@
       "desc": "接口 IP、AXI 总线与 ARM+FPGA 软硬协同。"
     },
     {
+      "id": "power-transient",
+      "label": "环路补偿与负载响应",
+      "cluster": "electronics",
+      "priority": "recommended",
+      "routes": ["hardware"],
+      "docs": ["docs/10-硬件电路与PCB/03-电源设计.md", "docs/05-控制与算法/08-自动控制基础.md"],
+      "desc": "给低压稳压板加减负载，测掉压、过冲和恢复时间，在仿真里比较不同补偿参数。"
+    },
+    {
+      "id": "power-integrity",
+      "label": "电源完整性与去耦",
+      "cluster": "electronics",
+      "priority": "recommended",
+      "routes": ["hardware"],
+      "docs": ["docs/10-硬件电路与PCB/05-信号完整性与EMC.md", "docs/10-硬件电路与PCB/02-原理图与PCB设计.md"],
+      "desc": "对照稳压器输出和芯片供电引脚的波形，检查去耦电容、过孔与电流回路。"
+    },
+    {
+      "id": "signal-conditioning",
+      "label": "信号调理与滤波",
+      "cluster": "electronics",
+      "priority": "recommended",
+      "routes": ["hardware"],
+      "docs": ["docs/10-硬件电路与PCB/01-电路与电子技术基础.md"],
+      "desc": "传感器信号的放大、滤波、保护与采样接口。"
+    },
+    {
+      "id": "error-budget",
+      "label": "信号链误差预算",
+      "cluster": "electronics",
+      "priority": "recommended",
+      "routes": ["hardware"],
+      "docs": ["docs/10-硬件电路与PCB/01-电路与电子技术基础.md"],
+      "desc": "分析器件容差、失调和采样误差，验证总体精度。"
+    },
+    {
+      "id": "highspeed-return",
+      "label": "高速回流与阻抗端接",
+      "cluster": "electronics",
+      "priority": "recommended",
+      "routes": ["hardware"],
+      "docs": ["docs/10-硬件电路与PCB/05-信号完整性与EMC.md"],
+      "desc": "分析回流路径、传输线阻抗和端接。"
+    },
+    {
+      "id": "board-timing",
+      "label": "板级接口时序预算",
+      "cluster": "electronics",
+      "priority": "recommended",
+      "routes": ["hardware"],
+      "docs": ["docs/10-硬件电路与PCB/05-信号完整性与EMC.md"],
+      "desc": "依据器件和走线延迟计算建立与保持裕量。"
+    },
+    {
+      "id": "pcb-stackup",
+      "label": "PCB 叠层与约束",
+      "cluster": "electronics",
+      "priority": "recommended",
+      "routes": ["hardware"],
+      "docs": ["docs/10-硬件电路与PCB/02-原理图与PCB设计.md"],
+      "desc": "规划板层、参考平面与板厂制造约束。"
+    },
+    {
+      "id": "pcb-manufacturing-test",
+      "label": "PCB 可制造性与测试点",
+      "cluster": "electronics",
+      "priority": "recommended",
+      "routes": ["hardware"],
+      "docs": ["docs/10-硬件电路与PCB/06-打样量产与国产替代.md"],
+      "desc": "检查装配、生产文件和测试点可达性。"
+    },
+    {
       "id": "circuit-basics",
       "label": "电路与电子技术基础",
       "cluster": "electronics",
@@ -2952,10 +3024,172 @@
       "customTopics": []
     },
     {
+      "id": "analog-hardware",
+      "label": "模拟与信号链硬件工程师",
+      "group": "hardware",
+      "summary": "做一块传感器采集板，先让信号落在采样范围内，再用实测数据核对误差预算，排查噪声和接地问题。",
+      "weights": {
+        "circuit-basics": 3,
+        "datasheet": 3,
+        "measurement": 3,
+        "simulation": 3,
+        "signal-conditioning": 3,
+        "error-budget": 3,
+        "project-ladder": 2,
+        "schematic-pcb": 2,
+        "mcu-peripherals": 2,
+        "filtering": 2,
+        "emc": 2
+      },
+      "nodes": [
+        "circuit-basics",
+        "datasheet",
+        "measurement",
+        "simulation",
+        "signal-conditioning",
+        "mcu-peripherals",
+        "error-budget",
+        "schematic-pcb",
+        "filtering",
+        "emc",
+        "project-ladder"
+      ],
+      "links": [
+        {"from":"circuit-basics","to":"datasheet"},
+        {"from":"circuit-basics","to":"measurement"},
+        {"from":"circuit-basics","to":"simulation"},
+        {"from":"datasheet","to":"signal-conditioning"},
+        {"from":"simulation","to":"signal-conditioning"},
+        {"from":"measurement","to":"error-budget"},
+        {"from":"signal-conditioning","to":"error-budget"},
+        {"from":"error-budget","to":"project-ladder"},
+        {"from":"datasheet","to":"mcu-peripherals"},
+        {"from":"mcu-peripherals","to":"filtering"},
+        {"from":"filtering","to":"project-ladder"},
+        {"from":"signal-conditioning","to":"schematic-pcb"},
+        {"from":"schematic-pcb","to":"emc"},
+        {"from":"emc","to":"project-ladder"},
+        {"from":"mcu-peripherals","to":"error-budget"}
+      ],
+      "positions": {},
+      "customTopics": []
+    },
+    {
+      "id": "highspeed-hardware",
+      "label": "高速数字硬件工程师",
+      "group": "hardware",
+      "summary": "从一条时钟线开始，沿叠层找回流路径，用示波器看反射和供电波动，再核对接口的时序余量。",
+      "weights": {
+        "circuit-basics": 3,
+        "datasheet": 3,
+        "schematic-pcb": 2,
+        "simulation": 3,
+        "highspeed-return": 3,
+        "board-timing": 3,
+        "emc": 2,
+        "project-ladder": 2,
+        "measurement": 3,
+        "interfaces": 2,
+        "pcb-stackup": 3,
+        "power-integrity": 3
+      },
+      "nodes": [
+        "circuit-basics",
+        "datasheet",
+        "schematic-pcb",
+        "simulation",
+        "measurement",
+        "interfaces",
+        "pcb-stackup",
+        "highspeed-return",
+        "power-integrity",
+        "board-timing",
+        "emc",
+        "project-ladder"
+      ],
+      "links": [
+        {"from":"circuit-basics","to":"datasheet"},
+        {"from":"circuit-basics","to":"schematic-pcb"},
+        {"from":"circuit-basics","to":"simulation"},
+        {"from":"simulation","to":"highspeed-return"},
+        {"from":"highspeed-return","to":"board-timing"},
+        {"from":"highspeed-return","to":"emc"},
+        {"from":"board-timing","to":"project-ladder"},
+        {"from":"circuit-basics","to":"measurement"},
+        {"from":"measurement","to":"power-integrity"},
+        {"from":"power-integrity","to":"emc"},
+        {"from":"schematic-pcb","to":"pcb-stackup"},
+        {"from":"pcb-stackup","to":"highspeed-return"},
+        {"from":"datasheet","to":"interfaces"},
+        {"from":"interfaces","to":"board-timing"},
+        {"from":"pcb-stackup","to":"power-integrity"},
+        {"from":"emc","to":"project-ladder"}
+      ],
+      "positions": {},
+      "customTopics": []
+    },
+    {
+      "id": "pcb-layout",
+      "label": "PCB Layout 工程师",
+      "group": "hardware",
+      "summary": "先布一块低压小板，再练习叠层、回流和去耦。打样前检查测试点，交付时核对生产文件和版本。",
+      "weights": {
+        "circuit-basics": 2,
+        "datasheet": 2,
+        "schematic-pcb": 3,
+        "pcb-stackup": 3,
+        "pcb-manufacturing-test": 3,
+        "emc": 2,
+        "production": 3,
+        "project-ladder": 2,
+        "measurement": 2,
+        "power-design": 2,
+        "highspeed-return": 2,
+        "power-integrity": 2,
+        "docs-review": 2
+      },
+      "nodes": [
+        "circuit-basics",
+        "datasheet",
+        "measurement",
+        "schematic-pcb",
+        "power-design",
+        "pcb-stackup",
+        "pcb-manufacturing-test",
+        "highspeed-return",
+        "power-integrity",
+        "emc",
+        "docs-review",
+        "production",
+        "project-ladder"
+      ],
+      "links": [
+        {"from":"circuit-basics","to":"schematic-pcb"},
+        {"from":"datasheet","to":"schematic-pcb"},
+        {"from":"schematic-pcb","to":"pcb-stackup"},
+        {"from":"pcb-stackup","to":"pcb-manufacturing-test"},
+        {"from":"production","to":"project-ladder"},
+        {"from":"circuit-basics","to":"datasheet"},
+        {"from":"datasheet","to":"power-design"},
+        {"from":"power-design","to":"power-integrity"},
+        {"from":"power-integrity","to":"emc"},
+        {"from":"circuit-basics","to":"measurement"},
+        {"from":"measurement","to":"pcb-manufacturing-test"},
+        {"from":"pcb-stackup","to":"highspeed-return"},
+        {"from":"highspeed-return","to":"emc"},
+        {"from":"pcb-stackup","to":"power-integrity"},
+        {"from":"pcb-manufacturing-test","to":"docs-review"},
+        {"from":"docs-review","to":"production"},
+        {"from":"emc","to":"production"}
+      ],
+      "positions": {},
+      "customTopics": []
+    },
+    {
       "id": "hardware",
       "label": "嵌入式硬件工程师",
       "group": "hardware",
-      "summary": "先画一块低压小板，完成焊接、上电检查和测量。样板调通后，再做电磁兼容验证和量产准备。",
+      "summary": "从低压供电板练习画图、焊接和测量。再做最小系统板，用外设和通信接口验证电路，打样前留好测试点。",
       "weights": {
         "adc": 2,
         "bootloader": 1,
@@ -3019,105 +3253,56 @@
         "verilog": 1,
         "wireless": 1,
         "filtering": 1,
-        "control-basics": 2
+        "control-basics": 2,
+        "pcb-manufacturing-test": 2,
+        "signal-conditioning": 2
       },
       "nodes": [
         "circuit-basics",
+        "requirements",
         "datasheet",
         "measurement",
-        "filtering",
-        "schematic-pcb",
-        "soldering",
         "simulation",
         "power-design",
-        "emc",
+        "control-basics",
+        "schematic-pcb",
         "mcu-peripherals",
+        "signal-conditioning",
+        "filtering",
+        "soldering",
         "interfaces",
+        "pcb-manufacturing-test",
         "debugging",
-        "production",
-        "requirements",
+        "emc",
         "docs-review",
         "project-ladder",
-        "job-prep",
-        "control-basics"
+        "production",
+        "job-prep"
       ],
       "links": [
-        {
-          "from": "circuit-basics",
-          "to": "datasheet"
-        },
-        {
-          "from": "datasheet",
-          "to": "mcu-peripherals"
-        },
-        {
-          "from": "circuit-basics",
-          "to": "measurement"
-        },
-        {
-          "from": "measurement",
-          "to": "debugging"
-        },
-        {
-          "from": "debugging",
-          "to": "project-ladder"
-        },
-        {
-          "from": "project-ladder",
-          "to": "job-prep"
-        },
-        {
-          "from": "circuit-basics",
-          "to": "schematic-pcb"
-        },
-        {
-          "from": "circuit-basics",
-          "to": "power-design"
-        },
-        {
-          "from": "circuit-basics",
-          "to": "simulation"
-        },
-        {
-          "from": "requirements",
-          "to": "schematic-pcb"
-        },
-        {
-          "from": "docs-review",
-          "to": "production"
-        },
-        {
-          "from": "datasheet",
-          "to": "interfaces"
-        },
-        {
-          "from": "measurement",
-          "to": "filtering"
-        },
-        {
-          "from": "circuit-basics",
-          "to": "control-basics"
-        },
-        {
-          "from": "schematic-pcb",
-          "to": "soldering"
-        },
-        {
-          "from": "soldering",
-          "to": "debugging"
-        },
-        {
-          "from": "debugging",
-          "to": "emc"
-        },
-        {
-          "from": "emc",
-          "to": "production"
-        },
-        {
-          "from": "debugging",
-          "to": "docs-review"
-        }
+        {"from":"circuit-basics","to":"datasheet"},
+        {"from":"datasheet","to":"mcu-peripherals"},
+        {"from":"circuit-basics","to":"measurement"},
+        {"from":"measurement","to":"debugging"},
+        {"from":"debugging","to":"project-ladder"},
+        {"from":"project-ladder","to":"job-prep"},
+        {"from":"circuit-basics","to":"power-design"},
+        {"from":"circuit-basics","to":"simulation"},
+        {"from":"requirements","to":"schematic-pcb"},
+        {"from":"docs-review","to":"production"},
+        {"from":"circuit-basics","to":"control-basics"},
+        {"from":"schematic-pcb","to":"soldering"},
+        {"from":"soldering","to":"debugging"},
+        {"from":"debugging","to":"emc"},
+        {"from":"emc","to":"production"},
+        {"from":"debugging","to":"docs-review"},
+        {"from":"power-design","to":"schematic-pcb"},
+        {"from":"schematic-pcb","to":"pcb-manufacturing-test"},
+        {"from":"pcb-manufacturing-test","to":"production"},
+        {"from":"simulation","to":"signal-conditioning"},
+        {"from":"signal-conditioning","to":"filtering"},
+        {"from":"mcu-peripherals","to":"interfaces"},
+        {"from":"interfaces","to":"project-ladder"}
       ],
       "positions": {},
       "customTopics": []
@@ -3126,7 +3311,7 @@
       "id": "power",
       "label": "电源硬件工程师",
       "group": "hardware",
-      "summary": "先用低压稳压器做供电仿真，观察输出与负载变化。再学开关拓扑、反馈补偿与稳定性，最后验证样板。",
+      "summary": "先仿真低压稳压电路，再做降压板，测纹波、效率和温升。学完反馈后，用负载阶跃验证环路响应。",
       "weights": {
         "adc": 2,
         "c-lang": 1,
@@ -3166,125 +3351,56 @@
         "power-topology": 3,
         "control-basics": 3,
         "digital-power": 1,
-        "filtering": 1
+        "filtering": 1,
+        "power-transient": 3
       },
       "nodes": [
         "circuit-basics",
+        "requirements",
         "datasheet",
         "measurement",
-        "filtering",
-        "schematic-pcb",
-        "soldering",
         "simulation",
+        "filtering",
         "power-design",
+        "schematic-pcb",
+        "power-topology",
+        "soldering",
         "emc",
+        "control-basics",
         "debugging",
-        "production",
-        "requirements",
         "docs-review",
         "functional-safety",
+        "power-transient",
+        "production",
         "project-ladder",
-        "job-prep",
-        "power-topology",
-        "control-basics"
+        "job-prep"
       ],
       "links": [
-        {
-          "from": "circuit-basics",
-          "to": "power-topology"
-        },
-        {
-          "from": "circuit-basics",
-          "to": "datasheet"
-        },
-        {
-          "from": "circuit-basics",
-          "to": "measurement"
-        },
-        {
-          "from": "requirements",
-          "to": "functional-safety"
-        },
-        {
-          "from": "requirements",
-          "to": "power-design"
-        },
-        {
-          "from": "datasheet",
-          "to": "power-design"
-        },
-        {
-          "from": "power-design",
-          "to": "schematic-pcb"
-        },
-        {
-          "from": "schematic-pcb",
-          "to": "soldering"
-        },
-        {
-          "from": "schematic-pcb",
-          "to": "emc"
-        },
-        {
-          "from": "measurement",
-          "to": "debugging"
-        },
-        {
-          "from": "soldering",
-          "to": "debugging"
-        },
-        {
-          "from": "simulation",
-          "to": "debugging"
-        },
-        {
-          "from": "debugging",
-          "to": "project-ladder"
-        },
-        {
-          "from": "emc",
-          "to": "production"
-        },
-        {
-          "from": "docs-review",
-          "to": "production"
-        },
-        {
-          "from": "functional-safety",
-          "to": "production"
-        },
-        {
-          "from": "debugging",
-          "to": "production"
-        },
-        {
-          "from": "project-ladder",
-          "to": "job-prep"
-        },
-        {
-          "from": "measurement",
-          "to": "filtering"
-        },
-        {
-          "from": "power-design",
-          "to": "power-topology"
-        },
-        {
-          "from": "power-topology",
-          "to": "simulation"
-        },
-        {
-          "from": "simulation",
-          "to": "control-basics"
-        },
-        {
-          "from": "control-basics",
-          "to": "production"
-        },
-        {
-          "from": "debugging",
-          "to": "functional-safety"
-        }
+        {"from":"circuit-basics","to":"datasheet"},
+        {"from":"circuit-basics","to":"measurement"},
+        {"from":"requirements","to":"functional-safety"},
+        {"from":"requirements","to":"power-design"},
+        {"from":"datasheet","to":"power-design"},
+        {"from":"power-design","to":"schematic-pcb"},
+        {"from":"schematic-pcb","to":"soldering"},
+        {"from":"schematic-pcb","to":"emc"},
+        {"from":"measurement","to":"debugging"},
+        {"from":"soldering","to":"debugging"},
+        {"from":"emc","to":"production"},
+        {"from":"docs-review","to":"production"},
+        {"from":"functional-safety","to":"production"},
+        {"from":"project-ladder","to":"job-prep"},
+        {"from":"measurement","to":"filtering"},
+        {"from":"power-design","to":"power-topology"},
+        {"from":"debugging","to":"functional-safety"},
+        {"from":"circuit-basics","to":"simulation"},
+        {"from":"simulation","to":"power-design"},
+        {"from":"power-topology","to":"control-basics"},
+        {"from":"control-basics","to":"power-transient"},
+        {"from":"power-transient","to":"project-ladder"},
+        {"from":"debugging","to":"power-transient"},
+        {"from":"power-transient","to":"production"},
+        {"from":"debugging","to":"docs-review"}
       ],
       "positions": {},
       "customTopics": []
@@ -3293,7 +3409,7 @@
       "id": "hw-test",
       "label": "硬件测试 / 验证工程师",
       "group": "hardware",
-      "summary": "先用万用表测低压电源，记录测试条件、读数和误差。能复现实验后，再学习可靠性与功能安全验证。",
+      "summary": "先测低压供电，记录负载条件和波形。再对照原理图检查测试点，验证芯片端供电，把复测步骤写进报告。",
       "weights": {
         "adc": 1,
         "bootloader": 1,
@@ -3360,128 +3476,64 @@
         "verilog": 1,
         "wireless": 1,
         "filtering": 2,
-        "control-basics": 2
+        "control-basics": 2,
+        "pcb-manufacturing-test": 2,
+        "power-integrity": 2
       },
       "nodes": [
         "circuit-basics",
         "datasheet",
+        "interfaces",
+        "requirements",
         "measurement",
         "simulation",
         "schematic-pcb",
         "soldering",
         "power-design",
-        "emc",
-        "debugging",
         "testing",
+        "control-basics",
+        "pcb-manufacturing-test",
+        "debugging",
         "data-processing",
+        "functional-safety",
+        "power-integrity",
+        "emc",
         "filtering",
         "host-tool",
-        "interfaces",
-        "requirements",
         "docs-review",
-        "functional-safety",
         "production",
         "project-ladder",
-        "job-prep",
-        "control-basics"
+        "job-prep"
       ],
       "links": [
-        {
-          "from": "circuit-basics",
-          "to": "measurement"
-        },
-        {
-          "from": "measurement",
-          "to": "testing"
-        },
-        {
-          "from": "testing",
-          "to": "data-processing"
-        },
-        {
-          "from": "data-processing",
-          "to": "host-tool"
-        },
-        {
-          "from": "circuit-basics",
-          "to": "simulation"
-        },
-        {
-          "from": "circuit-basics",
-          "to": "schematic-pcb"
-        },
-        {
-          "from": "schematic-pcb",
-          "to": "power-design"
-        },
-        {
-          "from": "power-design",
-          "to": "emc"
-        },
-        {
-          "from": "datasheet",
-          "to": "schematic-pcb"
-        },
-        {
-          "from": "debugging",
-          "to": "project-ladder"
-        },
-        {
-          "from": "project-ladder",
-          "to": "job-prep"
-        },
-        {
-          "from": "requirements",
-          "to": "testing"
-        },
-        {
-          "from": "testing",
-          "to": "production"
-        },
-        {
-          "from": "docs-review",
-          "to": "production"
-        },
-        {
-          "from": "measurement",
-          "to": "debugging"
-        },
-        {
-          "from": "data-processing",
-          "to": "filtering"
-        },
-        {
-          "from": "filtering",
-          "to": "project-ladder"
-        },
-        {
-          "from": "measurement",
-          "to": "control-basics"
-        },
-        {
-          "from": "schematic-pcb",
-          "to": "soldering"
-        },
-        {
-          "from": "soldering",
-          "to": "debugging"
-        },
-        {
-          "from": "interfaces",
-          "to": "host-tool"
-        },
-        {
-          "from": "testing",
-          "to": "functional-safety"
-        },
-        {
-          "from": "functional-safety",
-          "to": "production"
-        },
-        {
-          "from": "testing",
-          "to": "docs-review"
-        }
+        {"from":"circuit-basics","to":"measurement"},
+        {"from":"measurement","to":"testing"},
+        {"from":"testing","to":"data-processing"},
+        {"from":"data-processing","to":"host-tool"},
+        {"from":"circuit-basics","to":"simulation"},
+        {"from":"circuit-basics","to":"schematic-pcb"},
+        {"from":"schematic-pcb","to":"power-design"},
+        {"from":"datasheet","to":"schematic-pcb"},
+        {"from":"debugging","to":"project-ladder"},
+        {"from":"project-ladder","to":"job-prep"},
+        {"from":"requirements","to":"testing"},
+        {"from":"docs-review","to":"production"},
+        {"from":"measurement","to":"debugging"},
+        {"from":"data-processing","to":"filtering"},
+        {"from":"filtering","to":"project-ladder"},
+        {"from":"measurement","to":"control-basics"},
+        {"from":"schematic-pcb","to":"soldering"},
+        {"from":"soldering","to":"debugging"},
+        {"from":"interfaces","to":"host-tool"},
+        {"from":"testing","to":"functional-safety"},
+        {"from":"functional-safety","to":"production"},
+        {"from":"testing","to":"docs-review"},
+        {"from":"schematic-pcb","to":"pcb-manufacturing-test"},
+        {"from":"pcb-manufacturing-test","to":"production"},
+        {"from":"measurement","to":"power-integrity"},
+        {"from":"power-integrity","to":"emc"},
+        {"from":"power-design","to":"power-integrity"},
+        {"from":"power-integrity","to":"docs-review"}
       ],
       "positions": {},
       "customTopics": []
@@ -3755,6 +3807,18 @@
   ],
   "starter": null,
   "edges": [
+    {"from":"power-design","to":"power-transient","type":"prereq"},
+    {"from":"control-basics","to":"power-transient","type":"prereq"},
+    {"from":"measurement","to":"power-transient","type":"related"},
+    {"from":"schematic-pcb","to":"power-integrity","type":"prereq"},
+    {"from":"power-design","to":"power-integrity","type":"related"},
+    {"from":"power-integrity","to":"emc","type":"related"},
+    {"from":"circuit-basics","to":"signal-conditioning","type":"prereq"},
+    {"from":"signal-conditioning","to":"error-budget","type":"prereq"},
+    {"from":"schematic-pcb","to":"highspeed-return","type":"prereq"},
+    {"from":"highspeed-return","to":"board-timing","type":"prereq"},
+    {"from":"schematic-pcb","to":"pcb-stackup","type":"prereq"},
+    {"from":"pcb-stackup","to":"pcb-manufacturing-test","type":"prereq"},
     {
       "from": "control-basics",
       "to": "algorithms-overview",
