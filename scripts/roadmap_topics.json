@@ -867,6 +867,54 @@
       "desc": "梯形/S 曲线规划、差速/麦轮/阿克曼运动学与机械臂 DH 解算。"
     },
     {
+      "id": "torque-feedforward",
+      "label": "前馈控制与补偿",
+      "cluster": "control",
+      "priority": "recommended",
+      "routes": [
+        "software",
+        "hardware",
+        "fullstack"
+      ],
+      "docs": [
+        "docs/05-控制与算法/02-控制算法.md",
+        "docs/05-控制与算法/07-数字电源控制.md",
+        "docs/10-硬件电路与PCB/03-电源设计.md"
+      ],
+      "desc": "用模型补偿可测扰动或目标变化，结合电机力矩和电源输入电压实例验证。"
+    },
+    {
+      "id": "system-model",
+      "label": "系统建模与验证",
+      "cluster": "control",
+      "priority": "recommended",
+      "routes": [
+        "software",
+        "hardware",
+        "fullstack"
+      ],
+      "docs": [
+        "docs/05-控制与算法/08-自动控制基础.md",
+        "docs/05-控制与算法/07-数字电源控制.md",
+        "docs/11-工具仪器与仿真/03-电路与系统仿真.md"
+      ],
+      "desc": "确定输入、输出与适用范围，用阶跃数据和仿真建立简化模型，再用独立数据验证。"
+    },
+    {
+      "id": "state-estimation",
+      "label": "状态观测与估计",
+      "cluster": "control",
+      "priority": "optional",
+      "routes": [
+        "software",
+        "fullstack"
+      ],
+      "docs": [
+        "docs/05-控制与算法/09-状态观测与估计.md"
+      ],
+      "desc": "从编码器位置估计速度，按需学习龙伯格观测器与卡尔曼滤波。"
+    },
+    {
       "id": "data-processing",
       "label": "数据处理与校验",
       "cluster": "control",
@@ -953,6 +1001,66 @@
         "docs/06-电机与执行器/04-位置与电流检测.md"
       ],
       "desc": "编码器、霍尔、电流采样链路与位置解算。"
+    },
+    {
+      "id": "single-axis-practice",
+      "label": "单轴驱动与反馈实践",
+      "cluster": "motor",
+      "priority": "recommended",
+      "routes": [
+        "software",
+        "fullstack"
+      ],
+      "docs": [
+        "docs/13-学习路线与项目实战/02-项目实战阶梯.md",
+        "docs/06-电机与执行器/04-位置与电流检测.md"
+      ],
+      "desc": "低压限流驱动单轴，确认方向、编码器反馈与安全停机，再结合闭环实验学习。"
+    },
+    {
+      "id": "motor-coordination",
+      "label": "多电机协同与故障处理",
+      "cluster": "motor",
+      "priority": "recommended",
+      "routes": [
+        "software",
+        "fullstack"
+      ],
+      "docs": [
+        "docs/06-电机与执行器/03-电机控制算法.md",
+        "docs/05-控制与算法/04-运动规划与运动学.md"
+      ],
+      "desc": "从单轴扩展到多轴，处理目标分配、同步、反馈超时与安全恢复。"
+    },
+    {
+      "id": "motor-power",
+      "label": "电机建模与功率控制",
+      "cluster": "motor",
+      "priority": "recommended",
+      "routes": [
+        "software",
+        "hardware",
+        "fullstack"
+      ],
+      "docs": [
+        "docs/06-电机与执行器/06-电机建模与功率控制.md"
+      ],
+      "desc": "用有刷电机模型估算功率，结合实测与预算分配验证多电机限制。"
+    },
+    {
+      "id": "robot-integration",
+      "label": "机器人整机联调与验收",
+      "cluster": "motor",
+      "priority": "recommended",
+      "routes": [
+        "software",
+        "fullstack"
+      ],
+      "docs": [
+        "docs/13-学习路线与项目实战/02-项目实战阶梯.md",
+        "docs/11-工具仪器与仿真/04-上位机与工具开发.md"
+      ],
+      "desc": "结合运动学、软件分层与上位机，记录整机波形并验证异常处理。"
     },
     {
       "id": "modular-actuator",
@@ -1344,12 +1452,29 @@
       "priority": "optional",
       "routes": [
         "software",
+        "hardware",
         "fullstack"
       ],
       "docs": [
         "docs/11-工具仪器与仿真/04-上位机与工具开发.md"
       ],
-      "desc": "为设备写上位机、测试工具与串口调试程序。"
+      "desc": "采集与可视化设备数据，支持跨领域调试、参数配置和仪器记录。"
+    },
+    {
+      "id": "test-automation",
+      "label": "多通道采集与自动化测试",
+      "cluster": "instruments",
+      "priority": "recommended",
+      "routes": [
+        "software",
+        "hardware",
+        "fullstack"
+      ],
+      "docs": [
+        "docs/03-嵌入式软件工程/05-测试与验证.md",
+        "docs/11-工具仪器与仿真/04-上位机与工具开发.md"
+      ],
+      "desc": "同步记录多通道波形，自动执行重复测试并保存数据、工况与结论。"
     },
     {
       "id": "requirements",
@@ -1517,7 +1642,8 @@
         "wireless": 1,
         "filtering": 2,
         "control-basics": 2,
-        "pid": 2
+        "pid": 2,
+        "data-processing": 2
       },
       "nodes": [
         "c-lang",
@@ -1539,7 +1665,9 @@
         "project-ladder",
         "job-prep",
         "control-basics",
-        "rtos-sync"
+        "rtos-sync",
+        "pid",
+        "data-processing"
       ],
       "links": [
         {
@@ -1625,6 +1753,14 @@
         {
           "from": "rtos-basics",
           "to": "rtos-sync"
+        },
+        {
+          "from": "control-basics",
+          "to": "pid"
+        },
+        {
+          "from": "interfaces",
+          "to": "data-processing"
         }
       ],
       "positions": {},
@@ -1689,7 +1825,8 @@
         "uart": 3,
         "wireless": 1,
         "filtering": 2,
-        "control-basics": 1
+        "control-basics": 1,
+        "data-processing": 2
       },
       "nodes": [
         "c-lang",
@@ -1711,7 +1848,8 @@
         "testing",
         "project-ladder",
         "job-prep",
-        "control-basics"
+        "control-basics",
+        "data-processing"
       ],
       "links": [
         {
@@ -1793,6 +1931,10 @@
         {
           "from": "mcu-peripherals",
           "to": "control-basics"
+        },
+        {
+          "from": "interfaces",
+          "to": "data-processing"
         }
       ],
       "positions": {},
@@ -1802,7 +1944,7 @@
       "id": "motor-control",
       "label": "电机控制工程师",
       "group": "control-iot",
-      "summary": "先用现成驱动模块做开环调速，记录占空比与转速。再接入反馈，学习 PID、磁场定向控制（FOC）与调试。",
+      "summary": "先完成限流单轴驱动和反馈实验，并行学习滤波与自控，再做闭环、建模和多轴协同。观测器按需选学。",
       "weights": {
         "adc": 3,
         "advanced-algorithms": 2,
@@ -1830,7 +1972,7 @@
         "git": 1,
         "glossary": 1,
         "gpio": 1,
-        "host-tool": 1,
+        "host-tool": 2,
         "i2c": 1,
         "interfaces": 2,
         "interrupts": 2,
@@ -1864,7 +2006,12 @@
         "testing": 2,
         "timers": 3,
         "uart": 1,
-        "control-basics": 3
+        "control-basics": 3,
+        "single-axis-practice": 3,
+        "motor-coordination": 2,
+        "motor-power": 3,
+        "torque-feedforward": 2,
+        "state-estimation": 1
       },
       "nodes": [
         "c-lang",
@@ -1888,7 +2035,13 @@
         "job-prep",
         "interfaces",
         "control-basics",
-        "advanced-algorithms"
+        "advanced-algorithms",
+        "host-tool",
+        "single-axis-practice",
+        "motor-coordination",
+        "motor-power",
+        "torque-feedforward",
+        "state-estimation"
       ],
       "links": [
         {
@@ -2006,6 +2159,54 @@
         {
           "from": "motor-control",
           "to": "testing"
+        },
+        {
+          "from": "motor-driver",
+          "to": "single-axis-practice"
+        },
+        {
+          "from": "single-axis-practice",
+          "to": "filtering"
+        },
+        {
+          "from": "single-axis-practice",
+          "to": "control-basics"
+        },
+        {
+          "from": "single-axis-practice",
+          "to": "motor-coordination"
+        },
+        {
+          "from": "pid",
+          "to": "motor-coordination"
+        },
+        {
+          "from": "motion",
+          "to": "motor-coordination"
+        },
+        {
+          "from": "single-axis-practice",
+          "to": "motor-power"
+        },
+        {
+          "from": "pid",
+          "to": "torque-feedforward"
+        },
+        {
+          "from": "filtering",
+          "to": "state-estimation"
+        },
+        {
+          "from": "control-basics",
+          "to": "state-estimation"
+        },
+        {
+          "from": "interfaces",
+          "to": "host-tool"
+        },
+        {
+          "from": "host-tool",
+          "to": "debugging"
         }
       ],
       "positions": {},
@@ -2039,7 +2240,12 @@
         "functional-safety": 2,
         "verilog": 1,
         "fpga-ip": 1,
-        "job-prep": 2
+        "job-prep": 2,
+        "interfaces": 2,
+        "data-processing": 2,
+        "system-model": 3,
+        "torque-feedforward": 2,
+        "state-estimation": 1
       },
       "nodes": [
         "c-lang",
@@ -2055,7 +2261,12 @@
         "project-ladder",
         "grid-pll",
         "datasheet",
-        "measurement"
+        "measurement",
+        "interfaces",
+        "data-processing",
+        "system-model",
+        "torque-feedforward",
+        "state-estimation"
       ],
       "links": [
         {
@@ -2113,6 +2324,42 @@
         {
           "from": "simulation",
           "to": "control-basics"
+        },
+        {
+          "from": "mcu-peripherals",
+          "to": "interfaces"
+        },
+        {
+          "from": "interfaces",
+          "to": "data-processing"
+        },
+        {
+          "from": "control-basics",
+          "to": "system-model"
+        },
+        {
+          "from": "simulation",
+          "to": "system-model"
+        },
+        {
+          "from": "system-model",
+          "to": "digital-power"
+        },
+        {
+          "from": "system-model",
+          "to": "torque-feedforward"
+        },
+        {
+          "from": "digital-power",
+          "to": "torque-feedforward"
+        },
+        {
+          "from": "control-basics",
+          "to": "state-estimation"
+        },
+        {
+          "from": "filtering",
+          "to": "state-estimation"
         }
       ],
       "positions": {},
@@ -2308,6 +2555,10 @@
         {
           "from": "mcu-peripherals",
           "to": "interrupts"
+        },
+        {
+          "from": "interfaces",
+          "to": "data-processing"
         }
       ],
       "positions": {},
@@ -2891,7 +3142,11 @@
         "uart": 2,
         "wireless": 1,
         "filtering": 2,
-        "control-basics": 2
+        "control-basics": 2,
+        "data-processing": 1,
+        "modular-actuator": 1,
+        "motor-power": 1,
+        "state-estimation": 1
       },
       "nodes": [
         "c-lang",
@@ -2916,7 +3171,12 @@
         "project-ladder",
         "job-prep",
         "control-basics",
-        "rtos-sync"
+        "rtos-sync",
+        "data-processing",
+        "motor-basics",
+        "modular-actuator",
+        "motor-power",
+        "state-estimation"
       ],
       "links": [
         {
@@ -3018,6 +3278,30 @@
         {
           "from": "interfaces",
           "to": "protocol-stack"
+        },
+        {
+          "from": "interfaces",
+          "to": "data-processing"
+        },
+        {
+          "from": "mcu-peripherals",
+          "to": "motor-basics"
+        },
+        {
+          "from": "motor-basics",
+          "to": "modular-actuator"
+        },
+        {
+          "from": "motor-basics",
+          "to": "motor-power"
+        },
+        {
+          "from": "filtering",
+          "to": "state-estimation"
+        },
+        {
+          "from": "control-basics",
+          "to": "state-estimation"
         }
       ],
       "positions": {},
@@ -3039,7 +3323,9 @@
         "schematic-pcb": 2,
         "mcu-peripherals": 2,
         "filtering": 2,
-        "emc": 2
+        "emc": 2,
+        "interfaces": 2,
+        "data-processing": 2
       },
       "nodes": [
         "circuit-basics",
@@ -3052,7 +3338,9 @@
         "schematic-pcb",
         "filtering",
         "emc",
-        "project-ladder"
+        "project-ladder",
+        "interfaces",
+        "data-processing"
       ],
       "links": [
         {"from":"circuit-basics","to":"datasheet"},
@@ -3069,7 +3357,10 @@
         {"from":"signal-conditioning","to":"schematic-pcb"},
         {"from":"schematic-pcb","to":"emc"},
         {"from":"emc","to":"project-ladder"},
-        {"from":"mcu-peripherals","to":"error-budget"}
+        {"from":"mcu-peripherals","to":"error-budget"},
+        {"from":"mcu-peripherals","to":"interfaces"},
+        {"from":"interfaces","to":"data-processing"},
+        {"from":"filtering","to":"data-processing"}
       ],
       "positions": {},
       "customTopics": []
@@ -3352,7 +3643,9 @@
         "control-basics": 3,
         "digital-power": 1,
         "filtering": 1,
-        "power-transient": 3
+        "power-transient": 3,
+        "system-model": 2,
+        "torque-feedforward": 1
       },
       "nodes": [
         "circuit-basics",
@@ -3373,7 +3666,9 @@
         "power-transient",
         "production",
         "project-ladder",
-        "job-prep"
+        "job-prep",
+        "system-model",
+        "torque-feedforward"
       ],
       "links": [
         {"from":"circuit-basics","to":"datasheet"},
@@ -3400,7 +3695,10 @@
         {"from":"power-transient","to":"project-ladder"},
         {"from":"debugging","to":"power-transient"},
         {"from":"power-transient","to":"production"},
-        {"from":"debugging","to":"docs-review"}
+        {"from":"debugging","to":"docs-review"},
+        {"from":"control-basics","to":"system-model"},
+        {"from":"simulation","to":"system-model"},
+        {"from":"system-model","to":"torque-feedforward"}
       ],
       "positions": {},
       "customTopics": []
@@ -3478,7 +3776,8 @@
         "filtering": 2,
         "control-basics": 2,
         "pcb-manufacturing-test": 2,
-        "power-integrity": 2
+        "power-integrity": 2,
+        "test-automation": 3
       },
       "nodes": [
         "circuit-basics",
@@ -3503,7 +3802,8 @@
         "docs-review",
         "production",
         "project-ladder",
-        "job-prep"
+        "job-prep",
+        "test-automation"
       ],
       "links": [
         {"from":"circuit-basics","to":"measurement"},
@@ -3533,7 +3833,10 @@
         {"from":"measurement","to":"power-integrity"},
         {"from":"power-integrity","to":"emc"},
         {"from":"power-design","to":"power-integrity"},
-        {"from":"power-integrity","to":"docs-review"}
+        {"from":"power-integrity","to":"docs-review"},
+        {"from":"testing","to":"test-automation"},
+        {"from":"measurement","to":"test-automation"},
+        {"from":"host-tool","to":"test-automation"}
       ],
       "positions": {},
       "customTopics": []
@@ -3542,7 +3845,7 @@
       "id": "robotics",
       "label": "机器人 / 无人机整机工程师",
       "group": "system",
-      "summary": "先用单片机驱动模块化执行器，完成单轴往返运动。再深入电机控制和传感器融合，按需求扩展 Linux 与实时控制。",
+      "summary": "先完成单轴驱动和反馈，再结合运动学、上位机与软件架构做多轴整机联调。滤波与自控并行，观测器按需选学。",
       "weights": {
         "adc": 3,
         "advanced-algorithms": 1,
@@ -3587,7 +3890,7 @@
         "measurement": 2,
         "memory-layout": 2,
         "modular-actuator": 2,
-        "motion": 2,
+        "motion": 3,
         "motor-basics": 3,
         "motor-control": 1,
         "motor-driver": 3,
@@ -3622,7 +3925,13 @@
         "attitude-fusion": 2,
         "control-basics": 3,
         "canopen": 2,
-        "ethercat": 2
+        "ethercat": 2,
+        "single-axis-practice": 3,
+        "motor-coordination": 3,
+        "motor-power": 2,
+        "torque-feedforward": 2,
+        "state-estimation": 1,
+        "robot-integration": 3
       },
       "nodes": [
         "c-lang",
@@ -3653,7 +3962,16 @@
         "linux-app",
         "linux-realtime",
         "control-basics",
-        "rtos-sync"
+        "rtos-sync",
+        "motion",
+        "host-tool",
+        "code-architecture",
+        "single-axis-practice",
+        "motor-coordination",
+        "motor-power",
+        "torque-feedforward",
+        "state-estimation",
+        "robot-integration"
       ],
       "links": [
         {
@@ -3799,6 +4117,74 @@
         {
           "from": "mcu-peripherals",
           "to": "data-processing"
+        },
+        {
+          "from": "modular-actuator",
+          "to": "single-axis-practice"
+        },
+        {
+          "from": "single-axis-practice",
+          "to": "filtering"
+        },
+        {
+          "from": "single-axis-practice",
+          "to": "control-basics"
+        },
+        {
+          "from": "single-axis-practice",
+          "to": "motion"
+        },
+        {
+          "from": "single-axis-practice",
+          "to": "motor-coordination"
+        },
+        {
+          "from": "pid",
+          "to": "motor-coordination"
+        },
+        {
+          "from": "motion",
+          "to": "motor-coordination"
+        },
+        {
+          "from": "motor-coordination",
+          "to": "motor-power"
+        },
+        {
+          "from": "pid",
+          "to": "torque-feedforward"
+        },
+        {
+          "from": "filtering",
+          "to": "state-estimation"
+        },
+        {
+          "from": "control-basics",
+          "to": "state-estimation"
+        },
+        {
+          "from": "interfaces",
+          "to": "host-tool"
+        },
+        {
+          "from": "c-lang",
+          "to": "code-architecture"
+        },
+        {
+          "from": "host-tool",
+          "to": "robot-integration"
+        },
+        {
+          "from": "code-architecture",
+          "to": "robot-integration"
+        },
+        {
+          "from": "motor-coordination",
+          "to": "robot-integration"
+        },
+        {
+          "from": "robot-integration",
+          "to": "project-ladder"
         }
       ],
       "positions": {},
@@ -3807,6 +4193,35 @@
   ],
   "starter": null,
   "edges": [
+    {"from":"motor-basics","to":"single-axis-practice","type":"prereq"},
+    {"from":"mcu-peripherals","to":"single-axis-practice","type":"prereq"},
+    {"from":"single-axis-practice","to":"motor-coordination","type":"prereq"},
+    {"from":"pid","to":"motor-coordination","type":"prereq"},
+    {"from":"motion","to":"motor-coordination","type":"related"},
+    {"from":"motor-basics","to":"motor-power","type":"prereq"},
+    {"from":"measurement","to":"motor-power","type":"related"},
+    {"from":"motor-coordination","to":"motor-power","type":"related"},
+    {"from":"pid","to":"torque-feedforward","type":"related"},
+    {"from":"control-basics","to":"system-model","type":"prereq"},
+    {"from":"simulation","to":"system-model","type":"related"},
+    {"from":"system-model","to":"torque-feedforward","type":"related"},
+    {"from":"system-model","to":"digital-power","type":"related"},
+    {"from":"system-model","to":"power-design","type":"related"},
+    {"from":"torque-feedforward","to":"digital-power","type":"related"},
+    {"from":"torque-feedforward","to":"power-design","type":"related"},
+    {"from":"interfaces","to":"host-tool","type":"related"},
+    {"from":"testing","to":"test-automation","type":"prereq"},
+    {"from":"measurement","to":"test-automation","type":"related"},
+    {"from":"host-tool","to":"test-automation","type":"related"},
+    {"from":"motion","to":"torque-feedforward","type":"related"},
+    {"from":"filtering","to":"state-estimation","type":"prereq"},
+    {"from":"control-basics","to":"state-estimation","type":"prereq"},
+    {"from":"position-sensing","to":"state-estimation","type":"prereq"},
+    {"from":"motor-control","to":"state-estimation","type":"related"},
+    {"from":"motor-coordination","to":"robot-integration","type":"prereq"},
+    {"from":"host-tool","to":"robot-integration","type":"related"},
+    {"from":"code-architecture","to":"robot-integration","type":"related"},
+    {"from":"project-ladder","to":"robot-integration","type":"related"},
     {"from":"power-design","to":"power-transient","type":"prereq"},
     {"from":"control-basics","to":"power-transient","type":"prereq"},
     {"from":"measurement","to":"power-transient","type":"related"},
